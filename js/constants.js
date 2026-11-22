@@ -22,9 +22,9 @@ export const MELON_BONUS = 110;      // two melons merging
 // lands on its twin, and what that makes merges again. One per settle: after a
 // trickshot, the next can't happen until the whole jar has been still.
 export const TRICK_POP = 0.3;    // s after the push for the piece to leave contact
-export const TRICK_AIR = 0.42;   // s in the air before landing on its twin
-export const TRICK_DX = 80;      // units of sideways travel during the flight
-export const TRICK_VX = 220;     // units/s average sideways speed over the flight
+export const TRICK_AIR = 0.25;   // s in the air before landing on its twin
+export const TRICK_DX = 40;      // units of sideways travel during the flight
+export const TRICK_VX = 0;       // units/s average sideways speed over the flight (0 = off)
 export const TRICK_LINK = 1.2;   // s each new piece in the cascade has to merge again
 export const TRICK_STILL = 40;   // units/s: every piece slower than this counts as still
 export const TRICK_SETTLE = 0.3; // s the jar must stay still before another trickshot can happen

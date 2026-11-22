@@ -346,7 +346,7 @@ function trickshot(link, x, y, t, mult) {
 // Once the trickshot has fired, the rest of the cascade only extends the star's path.
 function cascade(link, x, y, t, mult, nb) {
   if (!link) return;
-  if (link.chain >= 2) {
+  if (link.chain >= 1) {
     if (!s.trickLock) trickshot(link, x, y, t, mult);
     else if (link.trace) link.trace = extendTrace(link.trace, link.fresh.concat(x, y));
   }
