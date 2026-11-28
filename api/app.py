@@ -5,12 +5,14 @@ Melon scores API (deployed on Railway; the game itself stays on GitHub Pages).
   GET  /api/board?b=day|all top 50, one row per player (their best), plus your rank
   GET  /api/runs/<id>       a stored run, for watching its replay
   POST /api/admin/delete    {player} or {run}; needs `Authorization: Bearer $ADMIN_TOKEN`
+  POST /api/live/<code>     live versus heartbeat: same seed, synced start, everyone's score
 
 Checks are basic: shape and range validation, drop spacing, and a score
 ceiling computed from the run's own seed (the spawn sequence is regenerated
 here with the same RNG as the game). Every run keeps its full drop log, so
 runs can be re-simulated and verified later.
 """
+import hashlib
 import json
 import os
 import re
@@ -272,6 +274,73 @@ def get_run(rid):
     resp = jsonify(seed=r['seed'], score=r['score'], end=r['ticks'], log=r['log'], marks=r['marks'], name=r['name'])
     resp.headers['Cache-Control'] = 'public, max-age=86400'  # runs never change
     return resp
+
+
+# --- live versus rooms ---
+# Everyone in a room plays the same seed at the same time and sees each
+# other's score. Rooms live in memory (one gunicorn worker) and vanish when
+# idle; each client posts a heartbeat about once a second.
+
+CODE_RE = re.compile(r'^[A-Z]{4}$')
+LIVE_GONE = 8          # s without a heartbeat before a player stops counting
+LIVE_IDLE = 30 * 60    # s before an untouched room is forgotten
+LIVE_COUNT = 3.0       # s of countdown once two players are ready
+LIVE_MAX = 8           # players per room
+rooms = {}
+rooms_lock = threading.Lock()
+
+
+def live_seed(code, rnd):
+    return int(hashlib.sha256(f'{code}:{rnd}'.encode()).hexdigest()[:8], 16)
+
+
+@app.post('/api/live/<code>')
+def live(code):
+    if not CODE_RE.match(code):
+        return jsonify(error='bad room'), 400
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict):
+        return jsonify(error='bad json'), 400
+    player = d.get('player')
+    if not isinstance(player, str) or not ID_RE.match(player):
+        return jsonify(error='bad player'), 400
+    rnd, score, drops = d.get('round'), d.get('score', 0), d.get('drops', 0)
+    if not (is_int(rnd, 0, 10**6) and is_int(score, 0, 10**8) and is_int(drops, 0, 20000)):
+        return jsonify(error='bad state'), 400
+    if limited('live:' + client_ip(), n=600, window=60):
+        return jsonify(error='slow down'), 429
+    now = time.time()
+    with rooms_lock:
+        for k in [k for k, r in rooms.items() if now - r['touched'] > LIVE_IDLE]:
+            del rooms[k]
+        room = rooms.setdefault(code, {'round': 1, 'start': None, 'players': {}, 'touched': now})
+        room['touched'] = now
+        ps = room['players']
+        for k in [k for k, p in ps.items() if now - p['seen'] > LIVE_GONE]:
+            del ps[k]
+        if player not in ps and len(ps) >= LIVE_MAX:
+            return jsonify(error='room full'), 409
+        if d.get('leave'):
+            ps.pop(player, None)
+            return jsonify(ok=True)
+        if rnd == 0:  # just joined: whatever round the room is on
+            rnd = room['round']
+        # someone asking for the next round starts a rematch
+        if rnd == room['round'] + 1:
+            room['round'], room['start'] = rnd, None
+        ps[player] = {
+            'name': clean_name(d.get('name')), 'round': rnd, 'ready': bool(d.get('ready')),
+            'score': score, 'drops': drops, 'over': bool(d.get('over')), 'seen': now,
+        }
+        r = room['round']
+        if room['start'] is None and sum(p['round'] == r and p['ready'] for p in ps.values()) >= 2:
+            room['start'] = now + LIVE_COUNT
+        return jsonify(
+            round=r, seed=live_seed(code, r),
+            start_in=None if room['start'] is None else round((room['start'] - now) * 1000),
+            players=[{'name': p['name'], 'round': p['round'], 'ready': p['ready'], 'score': p['score'],
+                      'drops': p['drops'], 'over': p['over'], 'me': k == player} for k, p in ps.items()],
+        )
 
 
 # Moderation: remove a cheater's or test player's runs, or one run.

@@ -1,7 +1,7 @@
 /**
  * Game entry point: state, input, merge/combo/fever rules, impact juice
  * (squash, landing sounds, haptics), hit-stop and slow motion,
- * overflow rule, save/resume, replays and challenge links, loop.
+ * overflow rule, save/resume, replays, challenge links and live versus, loop.
  *
  * Determinism: everything that moves bodies runs on whole sim ticks and a
  * seeded RNG (`s.rng`), and drops are logged as [tick, x in tenths]. Replaying
@@ -27,6 +27,7 @@ import { haptic } from './haptics.js';
 import { initRender, resize, render, toWorld, adaptQuality, setTheme } from './render.js';
 import { encodeRun, decodeRun, randomName, cleanName } from './run.js';
 import { submitRun, flushPending, fetchBoard, fetchRun } from './net.js';
+import { live, joinRoom, leaveRoom, rematch, rivals, tickLive, newCode, cleanCode } from './live.js';
 import {
   L, es, tierName, withArticle, isFem, numberWord, praise, say, setSpanish, initSpanish, initLessons,
   hasLesson, showLesson, unlockVoice, setVoiceMuted,
@@ -49,6 +50,9 @@ const overRank = document.getElementById('over-rank');
 const boardEl = document.getElementById('board');
 const boardList = document.getElementById('board-list');
 const boardMe = document.getElementById('board-me');
+const leaveBtn = document.getElementById('leave-live');
+const lobbyEl = document.getElementById('lobby');
+const $ = id => document.getElementById(id);
 
 const SAVE_KEY = 'melon_save_v2';
 const store = {
@@ -164,9 +168,12 @@ function resetRun(seed) {
   s.heldX = heldXFor(s.current);
 }
 
-function newGame(seed = newSeed(), vs = null) {
+function newGame(seed = newSeed(), vs = null, isLive = false) {
   setQuiet(false);
   Object.assign(s, { phase: 'play', vs, beaten: false, replay: null });
+  if (!isLive && live.code) leaveRoom();
+  live.playing = isLive;
+  liveOut.clear();
   resetRun(seed);
   overEl.classList.add('hidden');
   store.del(SAVE_KEY);
@@ -537,9 +544,33 @@ function showCard() {
   watchThemBtn.hidden = !vs;
   watchThemBtn.textContent = vs ? '▶ ' + L(`${vs.name}'s run`, `partida de ${vs.name}`) : '';
   shareBtn.textContent = vs ? L('send it back', 'contestar') : L('challenge', 'retar');
+  liveCard();
   showRank();
   whoEl.textContent = s.name;
   overEl.classList.remove('hidden');
+}
+
+// The card during a live round: who won (or who's still going), rematch, leave.
+function liveCard() {
+  const on = live.playing && !!live.code;
+  const run = s.lastRun;
+  shareBtn.hidden = on;
+  leaveBtn.hidden = !on;
+  againBtn.dataset.en = on ? 'rematch' : 'again';
+  againBtn.dataset.es = on ? 'revancha' : 'otra vez';
+  againBtn.textContent = L(againBtn.dataset.en, againBtn.dataset.es);
+  if (!on || !run) return;
+  const rv = rivals();
+  const going = rv.filter(p => !p.over);
+  const top = Math.max(0, ...rv.map(p => p.score));
+  overTitle.textContent = !rv.length ? L("jar's full!", '¡frasco lleno!')
+    : going.length ? (run.score > top ? L('in the lead…', 'vas ganando…') : L("jar's full!", '¡frasco lleno!'))
+    : run.score > top ? L('you win!', '¡ganaste!') : run.score === top ? L('a tie!', '¡empate!') : L('so close!', '¡casi!');
+  const wants = live.players.filter(p => p.round > live.round);
+  overVs.hidden = false;
+  overVs.textContent = !rv.length && !wants.length ? L('your rival left', 'tu rival se fue')
+    : rv.map(p => `${p.name}: ${p.score}${p.over ? '' : L(' (still growing…)', ' (sigue jugando…)')}`).join(' · ')
+      + (wants.length ? '\n' + L(`${wants[0].name} wants a rematch!`, `¡${wants[0].name} quiere la revancha!`) : '');
 }
 
 // --- replays: re-run a logged run from its seed, fast and silent ---
@@ -581,10 +612,99 @@ function replayStep() {
 // --- challenge links: #vs=<packed run> races you against that run's seed ---
 
 function readLink() {
-  const m = location.hash.match(/vs=([\w-]+)/);
+  const m = location.hash.match(/(vs|live)=([\w-]+)/);
   if (!m) return null;
   history.replaceState(null, '', location.pathname + location.search);
-  return decodeRun(m[1]);
+  if (m[1] === 'live') return cleanCode(m[2]) && { live: cleanCode(m[2]) };
+  return decodeRun(m[2]);
+}
+
+// --- live versus: same seed, same countdown, live scores (see live.js) ---
+
+const liveOut = new Set();  // rivals already announced as out this round
+let lastCount = 0;
+
+const lobbyOpen = () => !lobbyEl.classList.contains('hidden');
+
+function openLobby(code = live.code || newCode()) {
+  overEl.classList.add('hidden');
+  boardEl.classList.add('hidden');
+  if (s.phase === 'play') save();
+  lobbyEl.classList.remove('hidden');
+  if (code !== live.code) joinRoom(code, liveHooks);
+  else if (live.playing && s.phase === 'over') rematch();
+  drawLobby();
+}
+
+function closeLobby() {
+  lobbyEl.classList.add('hidden');
+  leaveRoom();
+  liveCard();
+  if (s.phase === 'over') overEl.classList.remove('hidden');
+}
+
+const liveHooks = {
+  state: () => ({ name: s.name, score: s.score, drops: s.log.length, over: s.phase === 'over' }),
+  onStart(seed) {
+    lastCount = 0;
+    lobbyEl.classList.add('hidden');
+    newGame(seed, null, true);
+    banner(L('go!', '¡ya!'), 58, '#c0453b', 340, 1);
+    playUi();
+    haptic(1);
+  },
+  onUpdate() {
+    if (lobbyOpen()) drawLobby();
+    if (!live.playing) return;
+    for (const p of rivals()) {
+      if (!p.over || liveOut.has(p.name)) continue;
+      liveOut.add(p.name);
+      if (s.phase === 'play') toast(L(`${p.name} is out · ${p.score}`, `${p.name} terminó · ${p.score}`));
+    }
+    if (s.phase === 'over' && !overEl.classList.contains('hidden')) liveCard();
+  },
+};
+
+function drawLobby() {
+  $('lb-code').textContent = live.code;
+  const me = `<li class="me"><span class="nm"></span><span>✓</span></li>`;
+  const list = $('lb-players');
+  list.innerHTML = me + live.players.map(() => '<li><span class="nm"></span><span class="st"></span></li>').join('');
+  list.querySelector('.me .nm').textContent = s.name + L(' (you)', ' (tú)');
+  live.players.forEach((p, i) => {
+    const li = list.children[i + 1];
+    li.querySelector('.nm').textContent = p.name;
+    li.querySelector('.st').textContent = p.round === live.round && p.ready ? '✓'
+      : p.round < live.round && !p.over ? L('still playing', 'jugando') : '…';
+  });
+  const st = $('lb-status');
+  st.classList.toggle('count', live.startAt !== null);
+  if (live.startAt !== null) return;
+  $('lb-invite').hidden = false;
+  st.textContent = live.error === 'full' ? L('this room is full', 'esta sala está llena')
+    : live.error ? L('connecting…', 'conectando…')
+    : !live.players.length ? L('waiting for your rival…', 'esperando a tu rival…')
+    : L('waiting for everyone to be ready…', 'esperando a que estén listos…');
+}
+
+// countdown in the lobby, drawn every frame
+function lobbyFrame(now) {
+  tickLive(now);
+  if (!lobbyOpen() || live.startAt === null) return;
+  const n = Math.max(1, Math.ceil((live.startAt - now) / 1000));
+  if (n !== lastCount) {
+    lastCount = n;
+    $('lb-status').textContent = n;
+    $('lb-status').classList.add('count');
+    $('lb-invite').hidden = true;
+    playUi();
+    haptic(0);
+  }
+}
+
+function invite() {
+  const url = location.origin + location.pathname + '#live=' + live.code;
+  shareLink(url, L(`live melon race! same fruits, same start. room ${live.code} 🍉`, `¡carrera de melones en vivo! mismas frutas, mismo arranque. sala ${live.code} 🍉`));
 }
 
 function toast(msg) {
@@ -601,6 +721,10 @@ async function share() {
   const text = s.vs
     ? L(`I got ${run.score} on your melon jar, ${s.vs.name}. your move 🍉`, `saqué ${run.score} en tu frasco, ${s.vs.name}. te toca 🍉`)
     : L(`I grew ${run.score} points of melon. same seeds, can you beat me? 🍉`, `cultivé ${run.score} puntos de melón. mismas semillas, ¿me ganas? 🍉`);
+  shareLink(url, text);
+}
+
+async function shareLink(url, text) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -797,8 +921,17 @@ function press(name) {
   } else if (name === 'lang') {
     setSpanish(!es());
     banner(L('english', '¡español!'), 34, '#c0453b', 405, 1.2);
+  } else if (name === 'live') {
+    if (live.playing && s.phase === 'play') return toast(L(`live · room ${live.code}`, `en vivo · sala ${live.code}`));
+    if (s.phase === 'replay') endReplay();
+    openLobby();
   } else if (name === 'restart') {
     if (s.phase === 'replay') endReplay();
+    else if (live.playing && s.phase === 'play') {
+      // live: no fresh jar mid-race; a double tap gives up this round instead
+      if (s.restartArmed > 0) gameOver();
+      else s.restartArmed = 2;
+    } else if (live.playing) openLobby();
     else if (s.phase !== 'play' || !s.dropped || s.restartArmed > 0) newGame();
     else s.restartArmed = 2;
   }
@@ -837,7 +970,8 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
     e.preventDefault();
-    if (s.phase === 'over') newGame();
+    if (lobbyOpen()) return;
+    if (s.phase === 'over') live.playing ? openLobby() : newGame();
     else if (s.phase === 'replay') endReplay();
     else if (!e.repeat) drop();
   }
@@ -850,7 +984,10 @@ const tapped = fn => () => {
   haptic(1);
   fn();
 };
-againBtn.addEventListener('click', tapped(() => newGame()));
+againBtn.addEventListener('click', tapped(() => (live.playing ? openLobby() : newGame())));
+leaveBtn.addEventListener('click', tapped(() => { leaveRoom(); liveCard(); }));
+$('lb-invite').addEventListener('click', tapped(invite));
+$('lb-leave').addEventListener('click', tapped(closeLobby));
 watchBtn.addEventListener('click', tapped(() => watch(s.lastRun, L('your run', 'tu partida'))));
 watchThemBtn.addEventListener('click', tapped(() => watch(s.vs, L(`${s.vs.name}'s run`, `partida de ${s.vs.name}`))));
 initLessons(tapped);
@@ -873,8 +1010,9 @@ boardEl.addEventListener('click', e => { if (e.target === boardEl) closeBoard();
 document.getElementById('board-close').addEventListener('click', tapped(closeBoard));
 
 addEventListener('hashchange', () => {
-  const vs = readLink();
-  if (vs) newGame(vs.seed, vs);
+  const link = readLink();
+  if (link?.live) openLobby(link.live);
+  else if (link) newGame(link.seed, link);
 });
 
 addEventListener('resize', resize);
@@ -888,8 +1026,9 @@ initMotes();
 initSpanish();
 flushPending();
 const linked = readLink();
-if (linked) newGame(linked.seed, linked);
+if (linked && !linked.live) newGame(linked.seed, linked);
 else if (!load()) newGame();
+if (linked?.live) openLobby(linked.live);
 
 let last = performance.now(), acc = 0;
 function frame(now) {
@@ -897,7 +1036,9 @@ function frame(now) {
   acc += Math.min(0.1, (now - last) / 1000);
   last = now;
   let n = 0;
+  lobbyFrame(now);
   while (acc >= STEP && n++ < 6) {
+    if (lobbyOpen()) { acc = 0; break; }  // the jar waits while the lobby is up
     if (s.phase === 'replay') for (let k = replayTicks(); k-- > 0 && s.phase === 'replay';) replayStep();
     else update(STEP);
     acc -= STEP;
@@ -909,4 +1050,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // debug hook for headless checks
-window.__melon = { s, bodies, drop, TIERS, fx, makeBody, update, newGame, watch, replayStep, save, load, encodeRun, decodeRun, setSpanish };
+window.__melon = { s, bodies, drop, TIERS, fx, makeBody, update, newGame, watch, replayStep, save, load, encodeRun, decodeRun, setSpanish, live, openLobby };

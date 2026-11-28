@@ -151,6 +151,39 @@
       font-size: 17px;
       font-weight: 700;
       margin-top: 6px;
+      white-space: pre-line;
+    }
+
+    #lobby .card { width: min(300px, calc(100vw - 32px)); }
+    #lb-code { letter-spacing: 0.12em; }
+    #lb-players {
+      list-style: none;
+      margin: 14px 0 0;
+      padding: 0;
+      text-align: left;
+      font-size: 16px;
+    }
+    #lb-players li {
+      display: flex;
+      gap: 8px;
+      padding: 3px 4px;
+      border-top: 1px dashed var(--ink-soft);
+    }
+    #lb-players li:last-child { border-bottom: 1px dashed var(--ink-soft); }
+    #lb-players .me { color: var(--accent); font-weight: 700; }
+    #lb-players .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #lb-players .st { color: var(--ink-soft); }
+    #lb-status {
+      margin-top: 12px;
+      min-height: 1.3em;
+      font-size: 15px;
+      color: var(--ink-soft);
+    }
+    #lb-status.count {
+      font-size: 64px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--accent);
     }
     .actions {
       display: flex;
@@ -391,6 +424,7 @@
         <button class="ghost" id="share">challenge</button>
         <button class="ghost" id="watch-them" hidden></button>
         <button class="ghost" id="open-board" data-es="🏆 tabla">🏆 board</button>
+        <button class="ghost" id="leave-live" data-es="salir de la sala" hidden>leave room</button>
       </div>
       <div class="who"><i data-es="juegas como">playing as</i> <span id="who"></span> ✎</div>
     </div>
@@ -404,6 +438,20 @@
       <ol id="board-list"></ol>
       <div class="row" id="board-me"></div>
       <button class="ghost" id="board-close" data-es="volver">back</button>
+    </div>
+  </div>
+  <div id="lobby" class="overlay hidden">
+    <div class="card">
+      <div class="title" data-es="en vivo">live versus</div>
+      <div class="label" data-es="sala">room</div>
+      <div class="big" id="lb-code"></div>
+      <div class="row" data-es="mismas frutas, mismo orden, mismo arranque">same fruits, same order, same start</div>
+      <ul id="lb-players"></ul>
+      <div id="lb-status"></div>
+      <button id="lb-invite" data-es="invitar">invite</button>
+      <div class="actions">
+        <button class="ghost" id="lb-leave" data-es="salir">leave</button>
+      </div>
     </div>
   </div>
   <div id="lesson" class="overlay hidden">

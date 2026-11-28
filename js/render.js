@@ -13,6 +13,7 @@ import { drawTraces } from './trace.js';
 import { cam, HOME, viewCenter } from './camera.js';
 import { beatPhase } from './audio.js';
 import { L, es } from './es.js';
+import { live, rivals } from './live.js';
 
 // Light: warm kraft paper by day. Dark: the same cutouts on dusky violet paper at night.
 const THEMES = {
@@ -378,6 +379,17 @@ function drawHud(s, pump) {
     text((diff >= 0 ? '+' : '') + diff, 28 + w, 122, 17, 'left', diff >= 0 ? '#4f9a4a' : '#c0453b');
   }
 
+  // live versus: each rival's score right now, and your lead over them
+  if (live.playing && s.phase === 'play') {
+    rivals().slice(0, 3).forEach((p, i) => {
+      const y = 122 + i * 20, diff = s.score - p.score;
+      const label = (p.over ? '✗ ' : '● ') + p.name + ': ' + p.score + '  ';
+      text(label, 28, y, 15, 'left', pal.inkSoft);
+      const w = ctx.measureText(label).width;
+      text((diff >= 0 ? '+' : '') + diff, 28 + w, y, 17, 'left', diff >= 0 ? '#4f9a4a' : '#c0453b');
+    });
+  }
+
   // replay: whose run, progress along the top of the jar
   if (s.phase === 'replay' && s.replay) {
     const r = s.replay, p = Math.min(1, s.tick / Math.max(1, r.run.end)), w = JAR.right - JAR.left;
@@ -452,7 +464,8 @@ function drawHud(s, pump) {
   ctx.stroke();
   drawThemeIcon(s.dark);
   drawLangIcon();
-  if (s.restartArmed > 0) text(L('tap again', 'otra vez'), restart.x - 4, restart.y + 36, 15, 'right', '#c0453b');
+  drawLiveIcon();
+  if (s.restartArmed > 0) text(live.playing && s.phase === 'play' ? L('tap to give up', 'toca para rendirte') : L('tap again', 'otra vez'), restart.x - 4, restart.y + 36, 15, 'right', '#c0453b');
 
   // growth chain
   cutout(jar.strip, pal.strip, 1.5, 2.5);
@@ -471,6 +484,14 @@ function drawHud(s, pump) {
       text('?', cx, CHAIN_Y + 5, 15, 'center', `rgba(${pal.inkFaint},0.4)`);
     }
   });
+}
+
+// Bare "vs": faint, in the accent color while in a live room.
+function drawLiveIcon() {
+  const { x, y } = BUTTONS.live;
+  ctx.globalAlpha = live.code ? 0.95 : 0.45;
+  text('vs', x, y + 5, 19, 'center', live.code ? '#c0453b' : pal.ink);
+  ctx.globalAlpha = 1;
 }
 
 // Bare "ñ": faint when off, in the accent color when Spanish mode is on.
