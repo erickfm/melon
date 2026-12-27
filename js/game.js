@@ -392,13 +392,17 @@ function onMerge(a, b) {
   const mult = s.comboMult * (s.fever ? 2 : 1);
 
   if (a.tier === TOP) {
+    // two melons: everything scored so far doubles, then the bonus on top
+    const had = s.score;
+    addScore(had);
     const pts = Math.round(MELON_BONUS * mult);
     addScore(pts);
     mergeFx(x, y, TOP, { big: true, combo: s.combo, fever: s.fever });
     rain(140, TIERS.map(t => t.color));
     shockwave(x, y, 240, 1.1, null, arm);
-    popup(x, y, '+' + pts, 34);
-    banner(L('MELON!!', '¡MELÓN!'), 66, 'rainbow', 330, 2);
+    popup(x, y, L('score ×2!', '¡puntos ×2!'), 34);
+    popup(x, y + 40, '+' + (had + pts), 24);
+    banner(L('MELON!! ×2', '¡MELÓN! ×2'), 66, 'rainbow', 330, 2);
     speak('¡melón!', 5);
     s.freeze = 0.18;
     s.slowT = 1.3;

@@ -30,7 +30,7 @@ Any static server works too (`python3 -m http.server`). The Dockerfile runs guni
 
 seed → sprout → clover → daisy → rose → poppy → sunflower → cabbage → pumpkin → melon
 
-Only the first five ever spawn. Two melons merging pop for a +110 bonus. A piece that rests above the dashed line for 2.5s ends the run.
+Only the first five ever spawn. Two melons merging double your whole score, plus a +110 bonus. A piece that rests above the dashed line for 2.5s ends the run.
 
 ## Combos & fever
 
