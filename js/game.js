@@ -13,6 +13,7 @@
 import {
   WORLD_W, JAR, DROP_Y, DANGER_Y, STEP, DROP_COOLDOWN, SPAWN_WEIGHTS,
   OVERFLOW_GRACE, OVERFLOW_LIMIT, MELON_BONUS, BUTTONS, TRICK_POP, TRICK_AIR, TRICK_DX, TRICK_VX, TRICK_LINK, TRICK_STILL, TRICK_SETTLE, TRICK_BONUS,
+  TRICK_ARC_MIN, TRICK_ARC_MAX, TRICK_MULT_MAX, POUR_TAP, POUR_HOLD, POUR_NEAR,
 } from './constants.js';
 import { TIERS } from './items.js';
 import { bodies, makeBody, stepPhysics, shockwave, perSecond, getLastH, resetPhysics } from './physics.js';
@@ -230,6 +231,7 @@ function arm(b) {
   if (b.air > 0) {
     // pushed while already airborne: the shot starts now, not at its last landing
     b.air = 0;
+    b.arc = 0;
     b.lx = b.x;
   }
 }
@@ -281,14 +283,14 @@ function trickLink(a, b) {
     if (c.chain && c.linkT > 0 && (!best || c.chain + 1 > best.chain)) {
       const path = c.tpath || [c.x, c.y];
       // fresh: what this piece travelled since it was made, to extend the live trace
-      best = { chain: c.chain + 1, path, fresh: path.slice(Math.max(0, (c.tmark ?? 2) - 2)), tier: c.ttier ?? c.tier, trace: c.trace };
+      best = { chain: c.chain + 1, path, fresh: path.slice(Math.max(0, (c.tmark ?? 2) - 2)), tier: c.ttier ?? c.tier, trace: c.trace, arc: c.tarc };
     }
   }
   if (best) return best;
   const da = trickDx(a), db = trickDx(b);
   if (Math.max(da, db) < TRICK_DX) return null;
   const f = da >= db ? a : b;
-  return { chain: 1, path: f.path || [f.lx, f.y], tier: f.tier, trace: null };
+  return { chain: 1, path: f.path || [f.lx, f.y], tier: f.tier, trace: null, arc: f.arc };
 }
 
 // The jar has settled once every piece has been slower than TRICK_STILL for
@@ -326,12 +328,21 @@ function camMoments() {
   }
 }
 
-// `t` is the tier the merge made.
-function trickshot(link, x, y, t, mult) {
+// How much a hop of this arc length multiplies its merge: ×1 at the shortest
+// hop that qualifies, ×TRICK_MULT_MAX at the longest the jar allows.
+function trickMult(arc) {
+  return 1 + (TRICK_MULT_MAX - 1) * clamp((arc - TRICK_ARC_MIN) / (TRICK_ARC_MAX - TRICK_ARC_MIN), 0, 1);
+}
+
+// `t` is the tier the merge made, `own` the points the merge already scored.
+// The hop's length multiplies everything the merge earns (its own points plus
+// the trickshot bonus); what's added here is the part not yet scored.
+function trickshot(link, x, y, t, mult, own) {
   s.tricks++;
   s.trickLock = true;  // no more until the jar settles (see settle())
   s.calmT = 0;
-  const pts = Math.round((TRICK_BONUS + TIERS[t].points * 2) * mult);
+  const k = trickMult(link.arc);
+  const pts = Math.round((own + (TRICK_BONUS + TIERS[t].points * 2) * mult) * k) - own;
   addScore(pts);
   const path = link.path.concat(x, y);
   link.trace = trickTrace(path);
@@ -340,25 +351,27 @@ function trickshot(link, x, y, t, mult) {
   focus(x, y, 1.7, { hold: 0.38, rate: 22 });
   revealAt = s.time + 0.38;
   revealBox = bounds(path);
-  popup(clamp(x, JAR.left + 90, JAR.right - 90), y - 34, L('trickshot +', 'tirazo +') + pts, 22 + Math.min(t, 8) * 1.2, '#e9842a');
-  banner(L('TRICKSHOT!', '¡QUÉ TIRO!'), 56, '#e9842a', 300, 1.6);
+  const kx = '×' + k.toFixed(1);
+  popup(clamp(x, JAR.left + 110, JAR.right - 110), y - 34, L(`trickshot ${kx} +`, `tirazo ${kx} +`) + pts, 22 + Math.min(t, 8) * 1.2, '#e9842a');
+  banner(L(`TRICKSHOT ${kx}!`, `¡QUÉ TIRO ${kx}!`), 56, '#e9842a', 300, 1.6);
   speak('¡qué tiro!', 4);
-  rain(60, ['#e9842a', '#ffd93d', '#fbf5e6', TIERS[link.tier].color]);
-  fx.shake = Math.max(fx.shake, 6);
+  rain(Math.round(50 + k * 12), ['#e9842a', '#ffd93d', '#fbf5e6', TIERS[link.tier].color]);
+  fx.shake = Math.max(fx.shake, 5 + k);
   playTrick();
   buzz(2);
 }
 
 // After a merge's own effects: celebrate the cascade, and hand it to the new piece.
 // Once the trickshot has fired, the rest of the cascade only extends the star's path.
-function cascade(link, x, y, t, mult, nb) {
+function cascade(link, x, y, t, mult, nb, own) {
   if (!link) return;
   if (link.chain >= 1) {
-    if (!s.trickLock) trickshot(link, x, y, t, mult);
+    if (!s.trickLock) trickshot(link, x, y, t, mult, own);
     else if (link.trace) link.trace = extendTrace(link.trace, link.fresh.concat(x, y));
   }
   if (!nb) return;  // a melon pair: nothing left to carry it
   nb.chain = link.chain;
+  nb.tarc = link.arc;
   nb.linkT = TRICK_LINK;
   nb.tpath = link.path.concat(x, y);
   nb.tmark = nb.tpath.length;
@@ -391,7 +404,7 @@ function onMerge(a, b) {
     s.slowT = 1.3;
     playMelon();
     buzz(2);
-    cascade(link, x, y, TOP, mult, null);
+    cascade(link, x, y, TOP, mult, null, pts);
     return;
   }
 
@@ -431,7 +444,7 @@ function onMerge(a, b) {
     banner(L('new: ' + TIERS[t].name + '!', `¡${isFem(t) ? 'nueva' : 'nuevo'}: ${withArticle(t)}!`), 32, TIERS[t].color === '#fffaf0' ? '#4a3426' : TIERS[t].color, 405, 1.6);
     rain(40, [TIERS[t].color, '#fbf5e6']);
   }
-  cascade(link, x, y, t, mult, nb);
+  cascade(link, x, y, t, mult, nb, pts);
 }
 
 function startFever() {
@@ -750,7 +763,8 @@ let saveTimer = 0;
 const SIM_KEYS = ['score', 'current', 'next', 'cooldown', 'overflow', 'near', 'biggest', 'combo', 'comboMult',
   'comboWindow', 'lastMerge', 'fever', 'feverT', 'freeze', 'slowT', 'time', 'tick', 'seed', 'rng', 'log', 'marks',
   'vs', 'beaten', 'dropped', 'tricks', 'bullet', 'trickLock', 'calmT'];
-const BODY_KEYS = ['tier', 'x', 'y', 'px', 'py', 'r', 'r0', 'grow', 'angle', 'spin', 'age', 'air', 'lx', 'pop', 'fly', 'chain', 'linkT'];
+const BODY_KEYS = ['tier', 'x', 'y', 'px', 'py', 'r', 'r0', 'grow', 'angle', 'spin', 'age', 'air', 'lx', 'pop', 'fly', 'chain', 'linkT', 'arc', 'tarc'];
+const LX_KEY = BODY_KEYS.indexOf('lx');
 
 function save() {
   if (s.phase !== 'play') return;
@@ -769,7 +783,7 @@ function load() {
   for (const v of d.bodies) {
     const b = makeBody(v[0], 0, 0);
     BODY_KEYS.forEach((k, i) => { if (i < v.length) b[k] = v[i]; });
-    if (v.length < BODY_KEYS.length) b.lx = b.x;  // saved before trickshots existed
+    if (v.length <= LX_KEY) b.lx = b.x;  // saved before trickshots existed
     bodies.push(b);
   }
   s.tricks ||= 0;
@@ -785,7 +799,7 @@ function load() {
 // --- update ---
 
 const keys = {};
-let sounds = 0;
+let sounds = 0, keyTap = -1e9, keyPour = null;
 
 // Turn this frame's impacts into squash, sound, dust and shake; run squash springs.
 function impacts(dt) {
@@ -906,6 +920,18 @@ function update(dt) {
 
 let dragging = false;
 
+// Pour: a quick tap, then a press that stays down, drops piece after piece as
+// each one is ready (the same pace as tapping), following the finger. A plain
+// press still aims and drops on release. `tap` is the last quick tap; `pour`
+// is set while the second press (or key) is down.
+let tap = null, down = null, pour = null;
+
+function pourTick(now) {
+  if (!pour || s.phase !== 'play' || s.current === null || now - pour.t0 < POUR_HOLD * 1000) return;
+  drop();
+  pour.n++;
+}
+
 function press(name) {
   playUi();
   haptic(0);
@@ -949,6 +975,11 @@ canvas.addEventListener('pointerdown', e => {
   dragging = true;
   canvas.setPointerCapture?.(e.pointerId);
   s.aimX = clamp(p.x, JAR.left, JAR.right);
+  const now = performance.now();
+  down = { t: now, x: p.x, y: p.y };
+  const dbl = tap && now - tap.t < POUR_TAP * 1000 && Math.hypot(p.x - tap.x, p.y - tap.y) < POUR_NEAR;
+  pour = dbl ? { t0: now, n: 0 } : null;
+  tap = null;
 });
 
 canvas.addEventListener('pointermove', e => {
@@ -959,11 +990,17 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', e => {
   if (!dragging) return;
   dragging = false;
-  s.aimX = clamp(toWorld(e.clientX, e.clientY).x, JAR.left, JAR.right);
+  const p = toWorld(e.clientX, e.clientY), now = performance.now();
+  s.aimX = clamp(p.x, JAR.left, JAR.right);
+  const poured = pour && pour.n > 0;
+  pour = null;
+  if (poured) return;  // letting go just stops the pour
+  // a quick tap that stayed put arms the double-tap
+  if (down && now - down.t < POUR_TAP * 1000 && Math.hypot(p.x - down.x, p.y - down.y) < POUR_NEAR) tap = { t: now, x: p.x, y: p.y };
   drop();
 });
 
-canvas.addEventListener('pointercancel', () => { dragging = false; });
+canvas.addEventListener('pointercancel', () => { dragging = false; pour = null; });
 
 addEventListener('keydown', e => {
   initAudio();
@@ -973,10 +1010,21 @@ addEventListener('keydown', e => {
     if (lobbyOpen()) return;
     if (s.phase === 'over') live.playing ? openLobby() : newGame();
     else if (s.phase === 'replay') endReplay();
-    else if (!e.repeat) drop();
+    else if (!e.repeat) {
+      // double press and hold pours, like double-tap and hold
+      const now = performance.now();
+      keyPour = now - keyTap < POUR_TAP * 2 * 1000 ? e.code : null;
+      pour = keyPour ? { t0: now, n: 0 } : null;
+      keyTap = now;
+      drop();
+    }
   }
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => {
+  keys[e.code] = false;
+  if (e.code === keyPour) keyPour = pour = null;
+});
+addEventListener('blur', () => { keyPour = pour = null; });
 
 const tapped = fn => () => {
   initAudio();
@@ -1040,10 +1088,14 @@ function frame(now) {
   while (acc >= STEP && n++ < 6) {
     if (lobbyOpen()) { acc = 0; break; }  // the jar waits while the lobby is up
     if (s.phase === 'replay') for (let k = replayTicks(); k-- > 0 && s.phase === 'replay';) replayStep();
-    else update(STEP);
+    else {
+      pourTick(now);
+      update(STEP);
+    }
     acc -= STEP;
   }
   if (n > 6) acc = 0;
+  s.pouring = !!pour && pour.n > 0 && s.phase === 'play';  // visual: the guide follows the aim
   render(s);
   requestAnimationFrame(frame);
 }

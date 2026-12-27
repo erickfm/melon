@@ -72,9 +72,11 @@ TOP_TIER = 9
 # Best case points per seed-sized unit of material: two melons merging is
 # 7120 points from 1024 seeds' worth (≈6.95), and combo ×4 × fever ×2 on top.
 MAX_PTS_PER_UNIT = 7.0 * 8
-# Trickshots (constants.js TRICK_BONUS): at most one per merge, so per drop:
-# (25 flat + 2 × 55 melon points) × combo ×4 × fever ×2.
-MAX_TRICK_PER_DROP = (25 + 2 * 55) * 8
+# Trickshots (constants.js TRICK_BONUS, TRICK_MULT_MAX): at most one per merge,
+# so per drop. The hop's length multiplies the whole merge by up to ×10: a melon
+# pair's 110 plus the bonus (25 flat + 2 × 55 melon points), less the 110 that
+# MAX_PTS_PER_UNIT already counts, all × combo ×4 × fever ×2.
+MAX_TRICK_PER_DROP = ((110 + 25 + 2 * 55) * 10 - 110) * 8
 M32 = 0xFFFFFFFF
 
 

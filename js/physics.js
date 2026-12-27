@@ -42,10 +42,11 @@ export function makeBody(tier, x, y, { r0, vx = 0, vy = 0, angle = 0 } = {}) {
     hit: 0, hnx: 0, hny: 1,              // hardest impact since last read (units/substep)
     sq: 0, sqV: 0, sqA: 0, lastSound: 0, // squash spring, driven by the game
     // flight clock: seconds since it last touched a fruit or the floor (walls
-    // don't count) and its x then; `touch` is set on contact until the game reads it
-    air: 0, lx: x, touch: 0,
+    // don't count), its x then, and the distance travelled since (`arc`);
+    // `touch` is set on contact until the game reads it
+    air: 0, lx: x, arc: 0, touch: 0,
     pop: 0, fly: 0,                      // trickshot arming, driven by the game
-    chain: 0, linkT: 0,                  // trickshot cascade: merges so far, s left for the next
+    chain: 0, linkT: 0, tarc: 0,         // trickshot cascade: merges so far, s left for the next, the hop's arc
   };
 }
 
@@ -101,6 +102,7 @@ function integrate(h, g) {
     b.x += vx; b.y += vy + g;
     b.angle += b.spin;
     b.air += h;
+    b.arc += Math.sqrt(vx * vx + (vy + g) * (vy + g));
     b.spin *= sp < 0.05 ? 0.95 : 0.998;   // settled items stop turning
     if (b.grow < 1) {
       b.grow = Math.min(1, b.grow + h / GROW_TIME);
@@ -111,6 +113,7 @@ function integrate(h, g) {
 
 function land(b) {
   b.air = 0;
+  b.arc = 0;
   b.lx = b.x;
   b.touch = 1;
 }

@@ -22,8 +22,9 @@ Any static server works too (`python3 -m http.server`). The Dockerfile runs guni
 |-------|--------|
 | Drag (touch / mouse) | Aim |
 | Release | Drop |
+| Double-tap and hold | Pour: keeps dropping while you hold, and follows your finger |
 | ← → / A D | Aim (keyboard) |
-| Space / ↓ / Enter | Drop |
+| Space / ↓ / Enter | Drop (double-press and hold to pour) |
 
 ## Growth chain
 
@@ -34,6 +35,10 @@ Only the first five ever spawn. Two melons merging pop for a +110 bonus. A piece
 ## Combos & fever
 
 Merges within ~1.4s of each other chain into a combo: each one adds ×0.25 to the multiplier. A 5-chain starts **fever**: 8 seconds of double points, rainbow everything, and faster music. Each merge during fever extends it.
+
+## Trickshots
+
+A piece knocked loose by a merge that flies clear and lands on its twin is a trickshot. The longer the hop, the more that merge is worth: ×1 for the shortest hop that counts, up to ×10 for a lob across the whole jar.
 
 ## Feel
 
