@@ -167,7 +167,7 @@ export function render(s) {
 
   drawBackFx(ctx, s.fever, s.time, beat);
   drawJarBack(s, pump);
-  if (s.phase !== 'over' && s.current !== null) drawGuide(s);
+  if (s.phase !== 'over' && (s.current !== null || (s.pouring && s.phase === 'play'))) drawGuide(s);
   drawBodies(s);
   drawJarFront(s, pump);
   drawDanger(s);
@@ -299,11 +299,14 @@ function surfaceY(x, bodies) {
 }
 
 function drawGuide(s) {
-  const r = TIERS[s.current].r, x = s.heldX, y1 = surfaceY(x, s.bodies);
-  ctx.strokeStyle = s.fever ? `hsla(${(s.time * 200) % 360},80%,50%,0.5)` : `rgba(${pal.inkFaint},0.22)`;
-  ctx.lineWidth = 1.6;
+  // while pouring the next piece is only held for an instant, so the guide follows the aim
+  const r = TIERS[s.current ?? s.next].r;
+  const x = s.current !== null ? s.heldX : Math.max(JAR.left + r, Math.min(JAR.right - r, s.aimX));
+  const y1 = surfaceY(x, s.bodies);
+  ctx.strokeStyle = s.fever ? `hsla(${(s.time * 200) % 360},80%,50%,0.5)` : `rgba(${pal.inkFaint},${s.pouring ? 0.4 : 0.22})`;
+  ctx.lineWidth = s.pouring ? 2.4 : 1.6;
   ctx.setLineDash([4, 7]);
-  ctx.lineDashOffset = -s.time * 30;
+  ctx.lineDashOffset = -s.time * (s.pouring ? 140 : 30);
   ctx.beginPath();
   ctx.moveTo(x, DROP_Y + r + 4);
   ctx.lineTo(x, y1);

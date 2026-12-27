@@ -29,6 +29,19 @@ export const TRICK_LINK = 1.2;   // s each new piece in the cascade has to merge
 export const TRICK_STILL = 40;   // units/s: every piece slower than this counts as still
 export const TRICK_SETTLE = 0.3; // s the jar must stay still before another trickshot can happen
 export const TRICK_BONUS = 25;   // flat points plus 2× the new piece's, times combo/fever; mirrored in api/app.py
+// The longer the hop, the more the whole merge is worth: ×1 for the shortest
+// hop that qualifies (TRICK_AIR s, TRICK_DX units sideways ≈ 50 units of arc),
+// up to ×TRICK_MULT_MAX for the longest arc the jar allows (a seed lobbed at
+// the hop speed cap from one top corner at the danger line to the far floor
+// corner ≈ 690 units). Linear in between; mirrored in api/app.py.
+export const TRICK_ARC_MIN = 50;
+export const TRICK_ARC_MAX = 690;
+export const TRICK_MULT_MAX = 10;
+
+// Pour: double-tap and hold to drop piece after piece, as fast as tapping would.
+export const POUR_TAP = 0.3;     // s: longest press that counts as the first tap, and longest gap before the second
+export const POUR_HOLD = 0.15;   // s the second press is held before it starts pouring
+export const POUR_NEAR = 70;     // units: the second press must land this close to the first tap
 
 export const NEXT = { x: 250, y: 70, r: 26 };
 export const BUTTONS = {
