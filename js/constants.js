@@ -15,7 +15,7 @@ export const DROP_COOLDOWN = 0.45;
 export const SPAWN_WEIGHTS = [30, 26, 20, 14, 10];  // odds for tiers 0–4
 export const OVERFLOW_GRACE = 1.0;   // seconds a fresh item is ignored by the danger check
 export const OVERFLOW_LIMIT = 2.5;   // seconds over the line before game over
-export const MELON_BONUS = 110;      // two melons merging
+export const MELON_BONUS = 110;      // two melons merging: the whole score doubles, then this on top (times combo/fever)
 
 // Trickshot: merge → hop → merge → merge. A piece knocked loose by a merge
 // flies clear of every fruit and the floor (walls are fine: bank shots count),

@@ -77,6 +77,9 @@ MAX_PTS_PER_UNIT = 7.0 * 8
 # pair's 110 plus the bonus (25 flat + 2 × 55 melon points), less the 110 that
 # MAX_PTS_PER_UNIT already counts, all × combo ×4 × fever ×2.
 MAX_TRICK_PER_DROP = ((110 + 25 + 2 * 55) * 10 - 110) * 8
+# Two melons merging double the whole score (game.js onMerge). A pair takes
+# 1024 seeds' worth of material, so that caps how many doublings a run can have.
+UNITS_PER_MELON_PAIR = 1024
 M32 = 0xFFFFFFFF
 
 
@@ -114,7 +117,8 @@ def check(run):
     if any(b < a for a, b in zip(marks, marks[1:])) or marks[0] != 0 or marks[-1] > score:
         return 'bad marks'
     units = sum(2 ** t for t in spawns(run['seed'], len(log)))
-    if score > units * MAX_PTS_PER_UNIT + len(log) * MAX_TRICK_PER_DROP:
+    doublings = units // UNITS_PER_MELON_PAIR
+    if score > (units * MAX_PTS_PER_UNIT + len(log) * MAX_TRICK_PER_DROP) * 2 ** doublings:
         return 'score too high'
     return None
 
