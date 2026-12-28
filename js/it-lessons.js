@@ -127,7 +127,7 @@ export const DIALOGUES = [
     [ME, 'Che carina! Salutala da parte mia.', 'How sweet! Say hi to her for me.'],
   ], ['Salutala da parte mia.', 'Say hi to her for me.']),
   d('🌤️', 'il programma', 'the plan', [
-    [HIM, 'Mangiamo fuori oggi?', 'Should we eat outside today?'],
+    [HIM, 'Mangiamo in giardino oggi?', 'Should we eat in the garden today?'],
     [ME, 'Per me va bene.', 'Sounds good to me.'],
   ], ['Per me va bene.', 'Sounds good to me.']),
   d('🔪', 'in cucina', 'in the kitchen', [
@@ -218,7 +218,7 @@ export const GLOSS = {
   piano: 'slowly, softly (più piano: slower)', "po'": 'a bit (un po’: a little)', solo: 'only, just', quasi: 'almost', già: 'already',
   ancora: 'still, yet (non ancora: not yet)', nuovo: 'new (di nuovo: again)', subito: 'right away', forse: 'maybe', meglio: 'better',
   bene: 'well, fine (va bene: okay)', benissimo: 'very well', oggi: 'today', domani: 'tomorrow', stasera: 'this evening', tardi: 'late',
-  fuori: 'outside', lì: 'there', fondo: 'bottom, end (in fondo: at the back)', ecco: 'here you go, here it is', eccole: 'here they are',
+  lì: 'there', fondo: 'bottom, end (in fondo: at the back)', ecco: 'here you go, here it is', eccole: 'here they are',
   certo: 'of course, sure', grazie: 'thank you', prego: 'you’re welcome', favore: 'favor (per favore: please)', scusa: 'sorry, excuse me',
   piacere: 'pleasure; nice to meet you (mi fa piacere: I’m glad)', parte: 'part (da parte mia: from me)', ah: 'oh',
   buongiorno: 'good morning, hello', buonanotte: 'good night', dai: 'come on (ma dai!: no way!)', mal: 'ache (mal di testa: headache)',
@@ -243,7 +243,7 @@ export const GLOSS = {
   spesa: 'grocery shopping', mercato: 'market', chiavi: 'keys', scarpe: 'shoes', felpa: 'sweatshirt, hoodie', film: 'movie', casa: 'house, home (a casa: at home)',
   idea: 'idea', testa: 'head',
   // garden and outside
-  piante: 'plants', fiori: 'flowers', erbacce: 'weeds', montagne: 'mountains', tramonto: 'sunset', passeggiata: 'walk, stroll', caldo: 'heat, hot (fa caldo: it’s hot)',
+  giardino: 'garden', piante: 'plants', fiori: 'flowers', erbacce: 'weeds', montagne: 'mountains', tramonto: 'sunset', passeggiata: 'walk, stroll', caldo: 'heat, hot (fa caldo: it’s hot)',
   freddo: 'cold (ho freddo: I’m cold)', maturi: 'ripe', rosa: 'pink; rose',
   // describing and time
   buono: 'good (food)', buona: 'good', buonissimo: 'delicious', bello: 'beautiful', belli: 'beautiful (plural)', carina: 'sweet, cute (about a woman)',

@@ -59,7 +59,7 @@ const LANGS = {
     word: /([\u4e00-\u9fff]+)/,  // lines are written with spaces between words
     names: ['种子', '嫩芽', '三叶草', '雏菊', '玫瑰', '虞美人', '向日葵', '卷心菜', '南瓜', '蜜瓜'],
     fem: [],
-    fresh: n => `新发现：${n}!`,
+    fresh: n => `新发现：${n}！`,
     grew: (n, f, t) => `种出了一${'粒棵株朵朵朵朵棵个个'[t]}${n}`,
     numbers: ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'],
     shout: n => `${n}!`,
@@ -71,15 +71,20 @@ const LANGS = {
 };
 
 const KEY = 'melon_lang', OLD = 'melon_es';
-const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+const read = k => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 const saved = read(KEY);
 if (!saved.lang) {
   // Spanish progress from before there were other languages
   const old = read(OLD);
-  if (old.v === 2) Object.assign(saved, { lang: old.on ? 'es' : 'en', es: { next: old.next || 0, looked: old.looked || {} } });
+  if (old.on) saved.lang = 'es';
+  if (old.v === 2) saved.es = old;  // before v2, `next` counted something else
 }
-const st = { lang: LANGS[saved.lang] ? saved.lang : 'en' };
-for (const k of ORDER.slice(1)) st[k] = { next: 0, looked: {}, ...saved[k] };
+// anything malformed falls back to a fresh start, so a bad save can't break the cards
+const st = { lang: ORDER.includes(saved.lang) ? saved.lang : 'en' };
+for (const k of ORDER.slice(1)) {
+  const { next, looked } = saved[k] || {};
+  st[k] = { next: Math.max(0, next | 0), looked: looked && typeof looked === 'object' ? looked : {} };
+}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 persist();
 try { localStorage.removeItem(OLD); } catch {}

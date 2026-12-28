@@ -13,7 +13,7 @@
 import {
   WORLD_W, JAR, DROP_Y, DANGER_Y, STEP, DROP_COOLDOWN, SPAWN_WEIGHTS,
   OVERFLOW_GRACE, OVERFLOW_LIMIT, MELON_BONUS, BUTTONS, TRICK_POP, TRICK_AIR, TRICK_DX, TRICK_VX, TRICK_LINK, TRICK_STILL, TRICK_SETTLE, TRICK_BONUS,
-  TRICK_ARC_MIN, TRICK_ARC_MAX, TRICK_MULT_MAX, POUR_TAP, POUR_HOLD, POUR_NEAR,
+  TRICK_ARC_MIN, TRICK_ARC_MAX, TRICK_MULT_MAX, POUR_TAP, POUR_HOLD, POUR_NEAR, POUR_STILL,
 } from './constants.js';
 import { TIERS } from './items.js';
 import { bodies, makeBody, stepPhysics, shockwave, perSecond, getLastH, resetPhysics } from './physics.js';
@@ -53,7 +53,7 @@ const boardList = document.getElementById('board-list');
 const boardMe = document.getElementById('board-me');
 const leaveBtn = document.getElementById('leave-live');
 const lobbyEl = document.getElementById('lobby');
-const langsEl = document.getElementById('langs');
+const langsEl = document.getElementById('langs'), lessonEl = document.getElementById('lesson');
 const $ = id => document.getElementById(id);
 
 const SAVE_KEY = 'melon_save_v2';
@@ -172,6 +172,7 @@ function resetRun(seed) {
 
 function newGame(seed = newSeed(), vs = null, isLive = false) {
   setQuiet(false);
+  resetInput();
   Object.assign(s, { phase: 'play', vs, beaten: false, replay: null });
   if (!isLive && live.code) leaveRoom();
   live.playing = isLive;
@@ -179,7 +180,7 @@ function newGame(seed = newSeed(), vs = null, isLive = false) {
   resetRun(seed);
   overEl.classList.add('hidden');
   store.del(SAVE_KEY);
-  if (vs) banner(L(`beat ${vs.name}: ${vs.score}`, `¡gánale a ${vs.name}: ${vs.score}!`, `batti ${vs.name}: ${vs.score}!`, `打败${vs.name}：${vs.score}!`), 30, '#c0453b', 405, 2.6);
+  if (vs) banner(L(`beat ${vs.name}: ${vs.score}`, `¡gánale a ${vs.name}: ${vs.score}!`, `batti ${vs.name}: ${vs.score}!`, `打败${vs.name}：${vs.score}！`), 30, '#c0453b', 405, 2.6);
 }
 
 // Live drops pass nothing and take the aim; replays pass the logged x (tenths).
@@ -353,8 +354,8 @@ function trickshot(link, x, y, t, mult, own) {
   revealAt = s.time + 0.38;
   revealBox = bounds(path);
   const kx = '×' + k.toFixed(1);
-  popup(clamp(x, JAR.left + 110, JAR.right - 110), y - 34, L(`trickshot ${kx} +`, `tirazo ${kx} +`, `tiro magico ${kx} +`, `神操作 ${kx} +`) + pts, 22 + Math.min(t, 8) * 1.2, '#e9842a');
-  banner(L(`TRICKSHOT ${kx}!`, `¡QUÉ TIRO ${kx}!`, `CHE TIRO ${kx}!`, `神操作 ${kx}!`), 56, '#e9842a', 300, 1.6);
+  popup(clamp(x, JAR.left + 110, JAR.right - 110), y - 34, L('trickshot +', 'tirazo +', 'tiro magico +', '神操作 +') + pts, 22 + Math.min(t, 8) * 1.2, '#e9842a');
+  banner(L(`TRICKSHOT ${kx}!`, `¡QUÉ TIRO ${kx}!`, `CHE TIRO ${kx}!`, `神操作 ${kx}！`), 56, '#e9842a', 300, 1.6);
   speak(L('', '¡qué tiro!', 'che tiro!', '神操作！'), 4);
   rain(Math.round(50 + k * 12), ['#e9842a', '#ffd93d', '#fbf5e6', TIERS[link.tier].color]);
   fx.shake = Math.max(fx.shake, 5 + k);
@@ -367,7 +368,8 @@ function trickshot(link, x, y, t, mult, own) {
 function cascade(link, x, y, t, mult, nb, own) {
   if (!link) return;
   if (link.chain >= 1) {
-    if (!s.trickLock) trickshot(link, x, y, t, mult, own);
+    // only the hop itself scores: a cascade outliving the lock must not pay for it again
+    if (link.chain === 1 && !s.trickLock) trickshot(link, x, y, t, mult, own);
     else if (link.trace) link.trace = extendTrace(link.trace, link.fresh.concat(x, y));
   }
   if (!nb) return;  // a melon pair: nothing left to carry it
@@ -465,6 +467,7 @@ function startFever() {
 
 function gameOver() {
   if (s.phase === 'replay') return endReplay();
+  resetInput();  // a pour must not carry on into the next jar
   s.phase = 'over';
   s.fever = false;
   fx.shake = 10;
@@ -488,7 +491,11 @@ function gameOver() {
     });
   }
   // another language: an everyday dialogue first, for runs that weren't instant restarts
-  setTimeout(() => (hasLesson() && run.log.length >= 10 ? showLesson(showCard) : showCard()), 900);
+  setTimeout(() => {
+    if (s.phase !== 'over' || s.lastRun !== run) return;  // already growing a new jar
+    if (hasLesson() && run.log.length >= 10) showLesson(showCard);
+    else showCard();
+  }, 900);
 }
 
 function showRank() {
@@ -549,7 +556,7 @@ function showCard() {
   const run = s.lastRun, vs = s.vs;
   if (!run || s.phase !== 'over') return;
   overTitle.textContent = !vs ? L("jar's full!", '¡frasco lleno!', 'barattolo pieno!', '罐子满了！')
-    : run.score > vs.score ? L('you win!', '¡ganaste!', 'hai vinto!', '你赢了！') : run.score === vs.score ? L('a tie!', '¡empate!', 'pareggio!', '平局！') : L('so close!', '¡casi!', 'per un pelo!', '差一点！');
+    : run.score > vs.score ? L('you win!', '¡ganaste!', 'hai vinto!', '你赢了！') : run.score === vs.score ? L('a tie!', '¡empate!', 'pareggio!', '平局！') : L('so close!', '¡casi!', "c'eri quasi!", '差一点！');
   overScore.textContent = run.score;
   overBest.textContent = run.newBest ? L('★ new best!', '★ ¡nuevo récord!', '★ nuovo record!', '★ 新纪录！') : L('best ', 'récord ', 'record ', '最高 ') + s.best;
   overBest.classList.toggle('gold', run.newBest);
@@ -561,7 +568,7 @@ function showCard() {
   overVs.textContent = vs ? `${L('you', 'tú', 'tu', '你')} ${run.score} · ${vs.name} ${vs.score}` : '';
   watchThemBtn.hidden = !vs;
   watchThemBtn.textContent = vs ? '▶ ' + L(`${vs.name}'s run`, `partida de ${vs.name}`, `partita di ${vs.name}`, `${vs.name}的一局`) : '';
-  shareBtn.textContent = vs ? L('send it back', 'contestar', 'rispondi', '回战') : L('challenge', 'retar', 'sfida', '挑战');
+  shareBtn.textContent = vs ? L('send it back', 'contestar', 'rispondi', '反击') : L('challenge', 'retar', 'sfida', '挑战');
   liveCard();
   showRank();
   whoEl.textContent = s.name;
@@ -575,14 +582,14 @@ function liveCard() {
   shareBtn.hidden = on;
   leaveBtn.hidden = !on;
   if (on) setText(againBtn, 'rematch', 'revancha', 'rivincita', '再战');
-  else setText(againBtn, 'again', 'otra vez', 'ancora', '再来一局');
+  else setText(againBtn, 'again', 'otra vez', 'rigioca', '再来一局');
   if (!on || !run) return;
   const rv = rivals();
   const going = rv.filter(p => !p.over);
   const top = Math.max(0, ...rv.map(p => p.score));
   overTitle.textContent = !rv.length ? L("jar's full!", '¡frasco lleno!', 'barattolo pieno!', '罐子满了！')
     : going.length ? (run.score > top ? L('in the lead…', 'vas ganando…', 'sei in testa…', '暂时领先……') : L("jar's full!", '¡frasco lleno!', 'barattolo pieno!', '罐子满了！'))
-    : run.score > top ? L('you win!', '¡ganaste!', 'hai vinto!', '你赢了！') : run.score === top ? L('a tie!', '¡empate!', 'pareggio!', '平局！') : L('so close!', '¡casi!', 'per un pelo!', '差一点！');
+    : run.score > top ? L('you win!', '¡ganaste!', 'hai vinto!', '你赢了！') : run.score === top ? L('a tie!', '¡empate!', 'pareggio!', '平局！') : L('so close!', '¡casi!', "c'eri quasi!", '差一点！');
   const wants = live.players.filter(p => p.round > live.round);
   overVs.hidden = false;
   overVs.textContent = !rv.length && !wants.length ? L('your rival left', 'tu rival se fue', 'il tuo rivale è uscito', '对手离开了')
@@ -643,6 +650,7 @@ let lastCount = 0;
 
 const lobbyOpen = () => !lobbyEl.classList.contains('hidden');
 const langsOpen = () => !langsEl.classList.contains('hidden');
+const lessonOpen = () => !lessonEl.classList.contains('hidden');
 
 function openLobby(code = live.code || newCode()) {
   overEl.classList.add('hidden');
@@ -738,7 +746,7 @@ async function share() {
   const url = location.origin + location.pathname + '#vs=' + encodeRun(run);
   const text = s.vs
     ? L(`I got ${run.score} on your melon jar, ${s.vs.name}. your move 🍉`, `saqué ${run.score} en tu frasco, ${s.vs.name}. te toca 🍉`, `ho fatto ${run.score} nel tuo barattolo, ${s.vs.name}. tocca a te 🍉`, `${s.vs.name}，我在你的罐子里得了 ${run.score} 分。该你了 🍉`)
-    : L(`I grew ${run.score} points of melon. same seeds, can you beat me? 🍉`, `cultivé ${run.score} puntos de melón. mismas semillas, ¿me ganas? 🍉`, `ho coltivato ${run.score} punti di melone. stessi semi, mi batti? 🍉`, `我种出了 ${run.score} 分的蜜瓜。同样的种子，你能赢我吗？🍉`);
+    : L(`I grew ${run.score} points of melon. same seeds, can you beat me? 🍉`, `cultivé ${run.score} puntos de melón. mismas semillas, ¿me ganas? 🍉`, `ho coltivato ${run.score} punti di melone. stessi semi, riesci a battermi? 🍉`, `我种出了 ${run.score} 分的蜜瓜。同样的种子，你能赢我吗？🍉`);
   shareLink(url, text);
 }
 
@@ -923,13 +931,20 @@ function update(dt) {
 
 // --- input ---
 
-let dragging = false;
+// The pointer that's aiming (its id), or null. Other fingers can tap the icons
+// but never aim, drop or stop a pour.
+let finger = null;
 
 // Pour: a quick tap, then a press that stays down, drops piece after piece as
 // each one is ready (the same pace as tapping), following the finger. A plain
 // press still aims and drops on release. `tap` is the last quick tap; `pour`
 // is set while the second press (or key) is down.
 let tap = null, down = null, pour = null;
+
+function resetInput() {
+  finger = tap = down = pour = keyPour = null;
+  keyTap = -1e9;
+}
 
 function pourTick(now) {
   if (!pour || s.phase !== 'play' || s.current === null || now - pour.t0 < POUR_HOLD * 1000) return;
@@ -976,7 +991,9 @@ canvas.addEventListener('pointerdown', e => {
   }
   if (s.phase === 'replay') return endReplay();  // tap to skip
   if (s.phase !== 'play') return;
-  dragging = true;
+  // a primary pointer means no other touch is down, so a stale id can't lock the jar
+  if (finger !== null && !e.isPrimary) return;
+  finger = e.pointerId;
   canvas.setPointerCapture?.(e.pointerId);
   s.aimX = clamp(p.x, JAR.left, JAR.right);
   const now = performance.now();
@@ -987,34 +1004,39 @@ canvas.addEventListener('pointerdown', e => {
 });
 
 canvas.addEventListener('pointermove', e => {
-  if (!dragging && e.pointerType !== 'mouse') return;
-  s.aimX = clamp(toWorld(e.clientX, e.clientY).x, JAR.left, JAR.right);
+  if (finger === null ? e.pointerType !== 'mouse' : e.pointerId !== finger) return;
+  const p = toWorld(e.clientX, e.clientY);
+  s.aimX = clamp(p.x, JAR.left, JAR.right);
+  // moving before the pour starts means aiming, not pouring
+  if (pour && !pour.n && down && Math.hypot(p.x - down.x, p.y - down.y) > POUR_STILL) pour = null;
 });
 
 canvas.addEventListener('pointerup', e => {
-  if (!dragging) return;
-  dragging = false;
+  if (finger === null || e.pointerId !== finger) return;
+  finger = null;
   const p = toWorld(e.clientX, e.clientY), now = performance.now();
   s.aimX = clamp(p.x, JAR.left, JAR.right);
   const poured = pour && pour.n > 0;
   pour = null;
   if (poured) return;  // letting go just stops the pour
   // a quick tap that stayed put arms the double-tap
-  if (down && now - down.t < POUR_TAP * 1000 && Math.hypot(p.x - down.x, p.y - down.y) < POUR_NEAR) tap = { t: now, x: p.x, y: p.y };
+  if (down && now - down.t < POUR_TAP * 1000 && Math.hypot(p.x - down.x, p.y - down.y) < POUR_STILL) tap = { t: now, x: p.x, y: p.y };
   drop();
 });
 
-canvas.addEventListener('pointercancel', () => { dragging = false; pour = null; });
+canvas.addEventListener('pointercancel', e => { if (e.pointerId === finger) finger = pour = null; });
 
 addEventListener('keydown', e => {
   initAudio();
   keys[e.code] = true;
+  if (e.code === 'Escape') langsEl.classList.add('hidden');
   if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
+    if (lobbyOpen() || langsOpen() || lessonOpen()) return;  // let the card's focused button have it
     e.preventDefault();
-    if (lobbyOpen() || langsOpen()) return;
+    if (e.repeat) return;  // still held from a pour: don't skip the card or start a new jar
     if (s.phase === 'over') live.playing ? openLobby() : newGame();
     else if (s.phase === 'replay') endReplay();
-    else if (!e.repeat) {
+    else {
       // double press and hold pours, like double-tap and hold
       const now = performance.now();
       keyPour = now - keyTap < POUR_TAP * 2 * 1000 ? e.code : null;
@@ -1028,7 +1050,10 @@ addEventListener('keyup', e => {
   keys[e.code] = false;
   if (e.code === keyPour) keyPour = pour = null;
 });
-addEventListener('blur', () => { keyPour = pour = null; });
+addEventListener('blur', () => {
+  resetInput();
+  for (const k in keys) keys[k] = false;  // their keyup went to another window
+});
 
 const tapped = fn => () => {
   initAudio();
@@ -1044,7 +1069,13 @@ watchBtn.addEventListener('click', tapped(() => watch(s.lastRun, L('your run', '
 watchThemBtn.addEventListener('click', tapped(() => watch(s.vs, L(`${s.vs.name}'s run`, `partida de ${s.vs.name}`, `partita di ${s.vs.name}`, `${s.vs.name}的一局`))));
 langsEl.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', tapped(() => {
   langsEl.classList.add('hidden');
-  if (b.dataset.lang !== lang()) setLang(b.dataset.lang);
+  if (b.dataset.lang === lang()) return;
+  setLang(b.dataset.lang);
+  // a card already up behind this one was written in the old language
+  if (lessonOpen() || !overEl.classList.contains('hidden')) {
+    lessonEl.classList.add('hidden');
+    showCard();
+  }
 })));
 langsEl.addEventListener('click', e => { if (e.target === langsEl) langsEl.classList.add('hidden'); });
 initLessons(tapped);
@@ -1095,7 +1126,8 @@ function frame(now) {
   let n = 0;
   lobbyFrame(now);
   while (acc >= STEP && n++ < 6) {
-    if (lobbyOpen() || langsOpen()) { acc = 0; break; }  // the jar waits while the lobby or language card is up
+    // the jar waits while the lobby or language card is up (but a live race waits for nobody's language)
+    if (lobbyOpen() || (langsOpen() && !live.playing)) { acc = 0; break; }
     if (s.phase === 'replay') for (let k = replayTicks(); k-- > 0 && s.phase === 'replay';) replayStep();
     else {
       pourTick(now);

@@ -469,7 +469,7 @@ function drawHud(s, pump) {
   drawThemeIcon(s.dark);
   drawLangIcon();
   drawLiveIcon();
-  if (s.restartArmed > 0) text(live.playing && s.phase === 'play' ? L('tap to give up', 'toca para rendirte', 'tocca per arrenderti', '再点一下认输') : L('tap again', 'otra vez', 'tocca ancora', '再点一下'), restart.x - 4, restart.y + 36, 15, 'right', '#c0453b');
+  if (s.restartArmed > 0) text(live.playing && s.phase === 'play' ? L('tap to give up', '¿te rindes?', 'ti arrendi?', '再点一下认输') : L('tap again', 'otra vez', 'tocca ancora', '再点一下'), restart.x - 4, restart.y + 36, 15, 'right', '#c0453b');
 
   // growth chain
   cutout(jar.strip, pal.strip, 1.5, 2.5);
