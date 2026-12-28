@@ -1,17 +1,17 @@
 /**
- * Spanish mode content: short everyday dialogues for a beginner living at
- * home in Ojai with a native-speaker partner. Mornings, coffee, meals,
- * cooking, the garden, walks, errands, plans, feelings, his family.
- * Latin American (Mexican-leaning) Spanish. The learner's lines use feminine
- * forms (cansada, lista) because she'll need them.
+ * Spanish mode content: short everyday dialogues for a beginner, set at home
+ * with a partner. Mornings, coffee, meals, cooking, the garden, walks,
+ * errands, plans, feelings, family. Latin American (Mexican-leaning) Spanish.
+ * The learner's lines use feminine forms (cansada, lista); the glossary gives
+ * the masculine.
  *
  * One dialogue per finished run, in order: simplest and most useful first.
- * Each has one key phrase she can say tomorrow; together they form her
- * phrasebook. Every word form needs an entry in GLOSS (checked by a test).
+ * Each has one key phrase to use tomorrow; together they form a phrasebook.
+ * Every word form needs an entry in GLOSS.
  */
 
 export const ME = 'Tú';
-export const HIM = 'Erick';
+const HIM = 'Mateo';
 const TIA = 'Tía';
 
 // [icon, scene (es), scene (en)], lines: [speaker, es, en], phrase: [es, en]
@@ -257,7 +257,7 @@ export const GLOSS = {
   cuchara: 'spoon', cu: '(cuchara, said slowly)', cha: '(cuchara, said slowly)', ra: '(cuchara, said slowly)',
   cajón: 'drawer', trastes: 'dishes (Mexico)', mesa: 'table', tienda: 'store', mercado: 'market', llaves: 'keys',
   zapatos: 'shoes', sudadera: 'sweatshirt, hoodie', película: 'movie', teléfono: 'phone', carro: 'car',
-  puerta: 'door', sillón: 'couch', cocina: 'kitchen', lista: 'list; ready (estás lista: you’re ready)',
+  puerta: 'door', sillón: 'couch', cocina: 'kitchen', lista: 'list; ready (estás lista: you’re ready; a man says listo)',
   listos: 'ready', idea: 'idea', cabeza: 'head', plan: 'plan',
   // garden and outside
   jardín: 'garden', plantas: 'plants', flores: 'flowers', tomates: 'tomatoes', hierba: 'grass, herb (hierba mala: weeds)',
@@ -265,7 +265,7 @@ export const GLOSS = {
   frío: 'cold (tengo frío: I’m cold)', caminata: 'walk, hike',
   // describing and time
   riquísimo: 'delicious', bonito: 'beautiful, pretty', bonitos: 'beautiful, pretty', linda: 'sweet, lovely',
-  cansada: 'tired (said by a woman)', buena: 'good', hora: 'hour, time (¿qué hora es?: what time is it?)',
+  cansada: 'tired (a man says cansado)', buena: 'good', hora: 'hour, time (¿qué hora es?: what time is it?)',
   seis: 'six', cinco: 'five', diez: 'ten', minutos: 'minutes', domingo: 'Sunday', noche: 'night',
   español: 'Spanish', despacio: 'slowly', tal: '¿qué tal?: how is it? how’s it going?',
   spoon: '(English: spoon)', después: 'after', antes: 'before', salir: 'to go out',

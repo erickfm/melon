@@ -31,8 +31,10 @@
   <link rel="modulepreload" href="js/render.js">
   <link rel="modulepreload" href="js/run.js">
   <link rel="modulepreload" href="js/net.js">
-  <link rel="modulepreload" href="js/es.js">
+  <link rel="modulepreload" href="js/lang.js">
   <link rel="modulepreload" href="js/es-lessons.js">
+  <link rel="modulepreload" href="js/it-lessons.js">
+  <link rel="modulepreload" href="js/zh-lessons.js">
   <link rel="modulepreload" href="js/game.js">
   <style>
     :root {
@@ -69,7 +71,7 @@
       height: 100%;
       overflow: hidden;
       background: var(--bg);
-      font-family: 'Mali', 'Comic Sans MS', sans-serif;
+      font-family: 'Mali', 'Comic Sans MS', 'ZCOOL KuaiLe', sans-serif;
       color: var(--ink);
     }
 
@@ -131,7 +133,7 @@
 
     button {
       margin-top: 18px;
-      font: 700 21px 'Mali', 'Comic Sans MS', sans-serif;
+      font: 700 21px 'Mali', 'Comic Sans MS', 'ZCOOL KuaiLe', sans-serif;
       color: var(--cream);
       background: var(--accent);
       border: none;
@@ -385,6 +387,28 @@
     }
     button.ls-arrow:disabled { opacity: 0.2; }
 
+    /* room for pinyin */
+    .bubble p[lang^="zh"], #ls-phrase[lang^="zh"] { line-height: 1.7; }
+    #lesson rt {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--ink-soft);
+      padding: 0 2px;
+    }
+
+    #langs .card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 200px;
+    }
+    #langs button { font-size: 20px; padding: 6px 20px 8px; }
+    #langs button.on {
+      color: var(--cream);
+      background: var(--accent);
+      box-shadow: none;
+    }
+
     #toast {
       position: fixed;
       left: 50%;
@@ -412,45 +436,45 @@
   <div id="over" class="overlay hidden">
     <div class="card">
       <div class="title" id="over-title">jar's full!</div>
-      <div class="label" data-es="puntos">score</div>
+      <div class="label" data-es="puntos" data-it="punti" data-zh="分数">score</div>
       <div class="big" id="over-score">0</div>
       <div class="row" id="over-best"></div>
       <div class="row" id="over-biggest"></div>
       <div class="vs" id="over-vs" hidden></div>
       <div class="row rank" id="over-rank"></div>
-      <button id="again" data-es="otra vez">again</button>
+      <button id="again" data-es="otra vez" data-it="ancora" data-zh="再来一局">again</button>
       <div class="actions">
-        <button class="ghost" id="watch" data-es="▶ repetir">▶ replay</button>
+        <button class="ghost" id="watch" data-es="▶ repetir" data-it="▶ rivedi" data-zh="▶ 回放">▶ replay</button>
         <button class="ghost" id="share">challenge</button>
         <button class="ghost" id="watch-them" hidden></button>
-        <button class="ghost" id="open-board" data-es="🏆 tabla">🏆 board</button>
-        <button class="ghost" id="leave-live" data-es="salir de la sala" hidden>leave room</button>
+        <button class="ghost" id="open-board" data-es="🏆 tabla" data-it="🏆 classifica" data-zh="🏆 排行榜">🏆 board</button>
+        <button class="ghost" id="leave-live" data-es="salir de la sala" data-it="esci dalla stanza" data-zh="离开房间" hidden>leave room</button>
       </div>
-      <div class="who"><i data-es="juegas como">playing as</i> <span id="who"></span> ✎</div>
+      <div class="who"><i data-es="juegas como" data-it="giochi come" data-zh="玩家">playing as</i> <span id="who"></span> ✎</div>
     </div>
   </div>
   <div id="board" class="overlay hidden">
     <div class="card">
       <div class="tabs">
-        <button class="ghost on" data-b="day" data-es="hoy">today</button>
-        <button class="ghost" data-b="all" data-es="histórico">all time</button>
+        <button class="ghost on" data-b="day" data-es="hoy" data-it="oggi" data-zh="今日">today</button>
+        <button class="ghost" data-b="all" data-es="histórico" data-it="di sempre" data-zh="总榜">all time</button>
       </div>
       <ol id="board-list"></ol>
       <div class="row" id="board-me"></div>
-      <button class="ghost" id="board-close" data-es="volver">back</button>
+      <button class="ghost" id="board-close" data-es="volver" data-it="indietro" data-zh="返回">back</button>
     </div>
   </div>
   <div id="lobby" class="overlay hidden">
     <div class="card">
-      <div class="title" data-es="en vivo">live versus</div>
-      <div class="label" data-es="sala">room</div>
+      <div class="title" data-es="en vivo" data-it="dal vivo" data-zh="实时对战">live versus</div>
+      <div class="label" data-es="sala" data-it="stanza" data-zh="房间">room</div>
       <div class="big" id="lb-code"></div>
-      <div class="row" data-es="mismas frutas, mismo orden, mismo arranque">same fruits, same order, same start</div>
+      <div class="row" data-es="mismas frutas, mismo orden, mismo arranque" data-it="stessi frutti, stesso ordine, stessa partenza" data-zh="水果一样，顺序一样，同时开始">same fruits, same order, same start</div>
       <ul id="lb-players"></ul>
       <div id="lb-status"></div>
-      <button id="lb-invite" data-es="invitar">invite</button>
+      <button id="lb-invite" data-es="invitar" data-it="invita" data-zh="邀请">invite</button>
       <div class="actions">
-        <button class="ghost" id="lb-leave" data-es="salir">leave</button>
+        <button class="ghost" id="lb-leave" data-es="salir" data-it="esci" data-zh="离开">leave</button>
       </div>
     </div>
   </div>
@@ -459,21 +483,29 @@
       <div class="ls-head"><span id="ls-scene"></span><small id="ls-scene-en"></small></div>
       <div id="ls-lines"></div>
       <div class="ls-phrase">
-        <div class="label">★ frase nueva</div>
-        <div id="ls-phrase" lang="es"></div>
+        <div class="label" data-es="★ frase nueva" data-it="★ frase nuova" data-zh="★ 新句子">★ new phrase</div>
+        <div id="ls-phrase"></div>
         <div id="ls-phrase-en"></div>
       </div>
       <div class="ls-gloss" id="ls-gloss"></div>
       <div class="actions">
-        <button class="ghost" id="ls-say">🔊 escuchar</button>
-        <button class="ghost" id="ls-tr">inglés</button>
+        <button class="ghost" id="ls-say" data-es="🔊 escuchar" data-it="🔊 ascolta" data-zh="🔊 听一听">🔊 listen</button>
+        <button class="ghost" id="ls-tr" data-es="inglés" data-it="inglese" data-zh="英文">english</button>
       </div>
-      <button id="ls-next">seguir</button>
+      <button id="ls-next" data-es="seguir" data-it="continua" data-zh="继续">continue</button>
       <div class="ls-foot">
-        <button class="ls-arrow" id="ls-prev" aria-label="anterior">‹</button>
+        <button class="ls-arrow" id="ls-prev" aria-label="previous">‹</button>
         <span id="ls-n"></span>
-        <button class="ls-arrow" id="ls-fwd" aria-label="siguiente">›</button>
+        <button class="ls-arrow" id="ls-fwd" aria-label="next">›</button>
       </div>
+    </div>
+  </div>
+  <div id="langs" class="overlay hidden">
+    <div class="card">
+      <button class="ghost" data-lang="en" lang="en">english</button>
+      <button class="ghost" data-lang="es" lang="es">español</button>
+      <button class="ghost" data-lang="it" lang="it">italiano</button>
+      <button class="ghost" data-lang="zh" lang="zh-Hans">中文</button>
     </div>
   </div>
   <div id="toast"></div>
