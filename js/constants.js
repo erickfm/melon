@@ -48,7 +48,7 @@ export const BUTTONS = {
   mute: { x: 318, y: 40, r: 17 },
   restart: { x: 362, y: 40, r: 17 },
   theme: { x: 362, y: 90, r: 10 },  // bare icon under restart
-  lang: { x: 330, y: 90, r: 10 },   // bare "ñ": Spanish mode
+  lang: { x: 330, y: 90, r: 10 },   // bare language code: opens the language card
   live: { x: 298, y: 90, r: 10 },   // bare "vs": live versus room
 };
 export const CHAIN_Y = 730;

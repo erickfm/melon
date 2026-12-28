@@ -30,9 +30,9 @@ import { encodeRun, decodeRun, randomName, cleanName } from './run.js';
 import { submitRun, flushPending, fetchBoard, fetchRun } from './net.js';
 import { live, joinRoom, leaveRoom, rematch, rivals, tickLive, newCode, cleanCode } from './live.js';
 import {
-  L, es, tierName, withArticle, isFem, numberWord, praise, say, setSpanish, initSpanish, initLessons,
+  L, lang, setLang, initLang, setText, newTier, grewTier, comboShout, praise, say, initLessons,
   hasLesson, showLesson, unlockVoice, setVoiceMuted,
-} from './es.js';
+} from './lang.js';
 
 const canvas = document.getElementById('game');
 const overEl = document.getElementById('over');
@@ -53,6 +53,7 @@ const boardList = document.getElementById('board-list');
 const boardMe = document.getElementById('board-me');
 const leaveBtn = document.getElementById('leave-live');
 const lobbyEl = document.getElementById('lobby');
+const langsEl = document.getElementById('langs');
 const $ = id => document.getElementById(id);
 
 const SAVE_KEY = 'melon_save_v2';
@@ -178,7 +179,7 @@ function newGame(seed = newSeed(), vs = null, isLive = false) {
   resetRun(seed);
   overEl.classList.add('hidden');
   store.del(SAVE_KEY);
-  if (vs) banner(L(`beat ${vs.name}: ${vs.score}`, `¡gánale a ${vs.name}: ${vs.score}!`), 30, '#c0453b', 405, 2.6);
+  if (vs) banner(L(`beat ${vs.name}: ${vs.score}`, `¡gánale a ${vs.name}: ${vs.score}!`, `batti ${vs.name}: ${vs.score}!`, `打败${vs.name}：${vs.score}!`), 30, '#c0453b', 405, 2.6);
 }
 
 // Live drops pass nothing and take the aim; replays pass the logged x (tenths).
@@ -213,8 +214,8 @@ function addScore(n) {
   s.scorePunch = Math.min(1, s.scorePunch + 0.4 + n / 200);
   if (s.vs && !s.beaten && s.phase === 'play' && s.score > s.vs.score) {
     s.beaten = true;
-    banner(L(`you beat ${s.vs.name}!`, `¡le ganaste a ${s.vs.name}!`), 34, '#4f9a4a', 405, 2.2);
-    speak('¡ganaste!', 4);
+    banner(L(`you beat ${s.vs.name}!`, `¡le ganaste a ${s.vs.name}!`, `hai battuto ${s.vs.name}!`, `你赢了${s.vs.name}!`), 34, '#4f9a4a', 405, 2.2);
+    speak(L('', '¡ganaste!', 'hai vinto!', '你赢了！'), 4);
     rain(60, ['#4f9a4a', '#ffd93d', '#fbf5e6']);
   }
 }
@@ -352,9 +353,9 @@ function trickshot(link, x, y, t, mult, own) {
   revealAt = s.time + 0.38;
   revealBox = bounds(path);
   const kx = '×' + k.toFixed(1);
-  popup(clamp(x, JAR.left + 110, JAR.right - 110), y - 34, L(`trickshot ${kx} +`, `tirazo ${kx} +`) + pts, 22 + Math.min(t, 8) * 1.2, '#e9842a');
-  banner(L(`TRICKSHOT ${kx}!`, `¡QUÉ TIRO ${kx}!`), 56, '#e9842a', 300, 1.6);
-  speak('¡qué tiro!', 4);
+  popup(clamp(x, JAR.left + 110, JAR.right - 110), y - 34, L(`trickshot ${kx} +`, `tirazo ${kx} +`, `tiro magico ${kx} +`, `神操作 ${kx} +`) + pts, 22 + Math.min(t, 8) * 1.2, '#e9842a');
+  banner(L(`TRICKSHOT ${kx}!`, `¡QUÉ TIRO ${kx}!`, `CHE TIRO ${kx}!`, `神操作 ${kx}!`), 56, '#e9842a', 300, 1.6);
+  speak(L('', '¡qué tiro!', 'che tiro!', '神操作！'), 4);
   rain(Math.round(50 + k * 12), ['#e9842a', '#ffd93d', '#fbf5e6', TIERS[link.tier].color]);
   fx.shake = Math.max(fx.shake, 5 + k);
   playTrick();
@@ -400,10 +401,10 @@ function onMerge(a, b) {
     mergeFx(x, y, TOP, { big: true, combo: s.combo, fever: s.fever });
     rain(140, TIERS.map(t => t.color));
     shockwave(x, y, 240, 1.1, null, arm);
-    popup(x, y, L('score ×2!', '¡puntos ×2!'), 34);
+    popup(x, y, L('score ×2!', '¡puntos ×2!', 'punti ×2!', '分数 ×2!'), 34);
     popup(x, y + 40, '+' + (had + pts), 24);
-    banner(L('MELON!! ×2', '¡MELÓN! ×2'), 66, 'rainbow', 330, 2);
-    speak('¡melón!', 5);
+    banner(L('MELON!! ×2', '¡MELÓN! ×2', 'MELONE!! ×2', '蜜瓜!! ×2'), 66, 'rainbow', 330, 2);
+    speak(L('', '¡melón!', 'melone!', '蜜瓜！'), 5);
     s.freeze = 0.18;
     s.slowT = 1.3;
     playMelon();
@@ -438,14 +439,14 @@ function onMerge(a, b) {
 
   if (t >= 6) speak(praise(), 1);
   if (s.combo >= 2) {
-    banner(s.combo >= 4 ? `combo ×${s.combo}!!` : `combo ×${s.combo}`, 26 + Math.min(s.combo, 6) * 3, '#c0453b', 262, 0.9);
-    speak(`¡${numberWord(s.combo)}!`, 2);
+    banner(L('combo', 'combo', 'combo', '连击') + ` ×${s.combo}` + (s.combo >= 4 ? '!!' : ''), 26 + Math.min(s.combo, 6) * 3, '#c0453b', 262, 0.9);
+    speak(comboShout(s.combo), 2);
     playCombo(s.combo);
   }
   if (t > s.discovered && s.phase === 'play') {
     s.discovered = t;
     store.set('melon_discovered', t);
-    banner(L('new: ' + TIERS[t].name + '!', `¡${isFem(t) ? 'nueva' : 'nuevo'}: ${withArticle(t)}!`), 32, TIERS[t].color === '#fffaf0' ? '#4a3426' : TIERS[t].color, 405, 1.6);
+    banner(newTier(t, TIERS[t].name), 32, TIERS[t].color === '#fffaf0' ? '#4a3426' : TIERS[t].color, 405, 1.6);
     rain(40, [TIERS[t].color, '#fbf5e6']);
   }
   cascade(link, x, y, t, mult, nb, pts);
@@ -455,8 +456,8 @@ function startFever() {
   s.fever = true;
   s.feverT = FEVER_TIME;
   s.comboWindow = 2.2;
-  banner(L('FEVER!!', '¡FIEBRE!'), 58, 'rainbow', 340, 1.6);
-  speak('¡fiebre!', 3);
+  banner(L('FEVER!!', '¡FIEBRE!', 'FEBBRE!!', '狂热!!'), 58, 'rainbow', 340, 1.6);
+  speak(L('', '¡fiebre!', 'febbre!', '狂热！'), 3);
   rain(70, ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff', '#c77dff']);
   fx.zoomV += 0.3;
   playFever();
@@ -486,14 +487,14 @@ function gameOver() {
       if (s.lastRun === run) showRank();
     });
   }
-  // Spanish mode: an everyday dialogue first, for runs that weren't instant restarts
+  // another language: an everyday dialogue first, for runs that weren't instant restarts
   setTimeout(() => (hasLesson() && run.log.length >= 10 ? showLesson(showCard) : showCard()), 900);
 }
 
 function showRank() {
   const r = s.lastRun?.rank;
   overRank.textContent = r === undefined ? '…' : !r ? ''
-    : L(`#${r.day.rank} today · #${r.all.rank} all time`, `#${r.day.rank} hoy · #${r.all.rank} histórico`);
+    : L(`#${r.day.rank} today · #${r.all.rank} all time`, `#${r.day.rank} hoy · #${r.all.rank} histórico`, `#${r.day.rank} oggi · #${r.all.rank} di sempre`, `今日第 ${r.day.rank} · 总榜第 ${r.all.rank}`);
   overRank.classList.toggle('gold', !!r && r.day.rank <= 3);
 }
 
@@ -513,7 +514,7 @@ async function openBoard(kind = boardKind) {
   try {
     data = await fetchBoard(kind);
   } catch {
-    if (n === boardReq) boardList.innerHTML = `<li class="empty">${L("can't reach the board right now", 'no se pudo cargar la tabla')}</li>`;
+    if (n === boardReq) boardList.innerHTML = `<li class="empty">${L("can't reach the board right now", 'no se pudo cargar la tabla', 'classifica non disponibile al momento', '暂时打不开排行榜')}</li>`;
     return;
   }
   if (n !== boardReq) return;
@@ -529,38 +530,38 @@ async function openBoard(kind = boardKind) {
     li.addEventListener('click', tapped(() => watchBoardRun(row)));
     return li;
   }));
-  if (!data.rows.length) boardList.innerHTML = `<li class="empty">${L('no scores yet. be the first!', 'nadie ha jugado todavía. ¡empieza tú!')}</li>`;
+  if (!data.rows.length) boardList.innerHTML = `<li class="empty">${L('no scores yet. be the first!', 'nadie ha jugado todavía. ¡empieza tú!', 'ancora nessun punteggio. inizia tu!', '还没有成绩，你来当第一个吧！')}</li>`;
   const me = data.me;
-  boardMe.textContent = !me ? '' : L(`you: #${me.rank} of ${me.of} · best ${me.score}`, `tú: #${me.rank} de ${me.of} · récord ${me.score}`);
+  boardMe.textContent = !me ? '' : L(`you: #${me.rank} of ${me.of} · best ${me.score}`, `tú: #${me.rank} de ${me.of} · récord ${me.score}`, `tu: #${me.rank} di ${me.of} · record ${me.score}`, `你：第 ${me.rank} 名，共 ${me.of} 人 · 最高 ${me.score}`);
 }
 
 async function watchBoardRun(row) {
   try {
     const run = await fetchRun(row.id);
     boardEl.classList.add('hidden');
-    watch(run, L(`${row.name}'s run`, `partida de ${row.name}`));
+    watch(run, L(`${row.name}'s run`, `partida de ${row.name}`, `partita di ${row.name}`, `${row.name}的一局`));
   } catch {
-    toast(L("couldn't load that run", 'no se pudo cargar la partida'));
+    toast(L("couldn't load that run", 'no se pudo cargar la partida', 'impossibile caricare la partita', '这一局加载不了'));
   }
 }
 
 function showCard() {
   const run = s.lastRun, vs = s.vs;
   if (!run || s.phase !== 'over') return;
-  overTitle.textContent = !vs ? L("jar's full!", '¡frasco lleno!')
-    : run.score > vs.score ? L('you win!', '¡ganaste!') : run.score === vs.score ? L('a tie!', '¡empate!') : L('so close!', '¡casi!');
+  overTitle.textContent = !vs ? L("jar's full!", '¡frasco lleno!', 'barattolo pieno!', '罐子满了！')
+    : run.score > vs.score ? L('you win!', '¡ganaste!', 'hai vinto!', '你赢了！') : run.score === vs.score ? L('a tie!', '¡empate!', 'pareggio!', '平局！') : L('so close!', '¡casi!', 'per un pelo!', '差一点！');
   overScore.textContent = run.score;
-  overBest.textContent = run.newBest ? L('★ new best!', '★ ¡nuevo récord!') : L('best ', 'récord ') + s.best;
+  overBest.textContent = run.newBest ? L('★ new best!', '★ ¡nuevo récord!', '★ nuovo record!', '★ 新纪录！') : L('best ', 'récord ', 'record ', '最高 ') + s.best;
   overBest.classList.toggle('gold', run.newBest);
   const big = run.biggest;
   const n = run.tricks;
-  overBiggest.textContent = L('grew a ', isFem(big) ? 'cultivaste una ' : 'cultivaste un ') + tierName(big, TIERS[big].name)
-    + (n ? ` · ${n} ${n > 1 ? L('trickshots', 'tirazos') : L('trickshot', 'tirazo')}` : '');
+  overBiggest.textContent = grewTier(big, TIERS[big].name)
+    + (n ? ' · ' + (n > 1 ? L(`${n} trickshots`, `${n} tirazos`, `${n} tiri magici`, `${n} 次神操作`) : L('1 trickshot', '1 tirazo', '1 tiro magico', '1 次神操作')) : '');
   overVs.hidden = !vs;
-  overVs.textContent = vs ? `${L('you', 'tú')} ${run.score} · ${vs.name} ${vs.score}` : '';
+  overVs.textContent = vs ? `${L('you', 'tú', 'tu', '你')} ${run.score} · ${vs.name} ${vs.score}` : '';
   watchThemBtn.hidden = !vs;
-  watchThemBtn.textContent = vs ? '▶ ' + L(`${vs.name}'s run`, `partida de ${vs.name}`) : '';
-  shareBtn.textContent = vs ? L('send it back', 'contestar') : L('challenge', 'retar');
+  watchThemBtn.textContent = vs ? '▶ ' + L(`${vs.name}'s run`, `partida de ${vs.name}`, `partita di ${vs.name}`, `${vs.name}的一局`) : '';
+  shareBtn.textContent = vs ? L('send it back', 'contestar', 'rispondi', '回战') : L('challenge', 'retar', 'sfida', '挑战');
   liveCard();
   showRank();
   whoEl.textContent = s.name;
@@ -573,21 +574,20 @@ function liveCard() {
   const run = s.lastRun;
   shareBtn.hidden = on;
   leaveBtn.hidden = !on;
-  againBtn.dataset.en = on ? 'rematch' : 'again';
-  againBtn.dataset.es = on ? 'revancha' : 'otra vez';
-  againBtn.textContent = L(againBtn.dataset.en, againBtn.dataset.es);
+  if (on) setText(againBtn, 'rematch', 'revancha', 'rivincita', '再战');
+  else setText(againBtn, 'again', 'otra vez', 'ancora', '再来一局');
   if (!on || !run) return;
   const rv = rivals();
   const going = rv.filter(p => !p.over);
   const top = Math.max(0, ...rv.map(p => p.score));
-  overTitle.textContent = !rv.length ? L("jar's full!", '¡frasco lleno!')
-    : going.length ? (run.score > top ? L('in the lead…', 'vas ganando…') : L("jar's full!", '¡frasco lleno!'))
-    : run.score > top ? L('you win!', '¡ganaste!') : run.score === top ? L('a tie!', '¡empate!') : L('so close!', '¡casi!');
+  overTitle.textContent = !rv.length ? L("jar's full!", '¡frasco lleno!', 'barattolo pieno!', '罐子满了！')
+    : going.length ? (run.score > top ? L('in the lead…', 'vas ganando…', 'sei in testa…', '暂时领先……') : L("jar's full!", '¡frasco lleno!', 'barattolo pieno!', '罐子满了！'))
+    : run.score > top ? L('you win!', '¡ganaste!', 'hai vinto!', '你赢了！') : run.score === top ? L('a tie!', '¡empate!', 'pareggio!', '平局！') : L('so close!', '¡casi!', 'per un pelo!', '差一点！');
   const wants = live.players.filter(p => p.round > live.round);
   overVs.hidden = false;
-  overVs.textContent = !rv.length && !wants.length ? L('your rival left', 'tu rival se fue')
-    : rv.map(p => `${p.name}: ${p.score}${p.over ? '' : L(' (still growing…)', ' (sigue jugando…)')}`).join(' · ')
-      + (wants.length ? '\n' + L(`${wants[0].name} wants a rematch!`, `¡${wants[0].name} quiere la revancha!`) : '');
+  overVs.textContent = !rv.length && !wants.length ? L('your rival left', 'tu rival se fue', 'il tuo rivale è uscito', '对手离开了')
+    : rv.map(p => `${p.name}: ${p.score}${p.over ? '' : L(' (still growing…)', ' (sigue jugando…)', ' (sta ancora giocando…)', '（还在玩……）')}`).join(' · ')
+      + (wants.length ? '\n' + L(`${wants[0].name} wants a rematch!`, `¡${wants[0].name} quiere la revancha!`, `${wants[0].name} vuole la rivincita!`, `${wants[0].name}想再来一局！`) : '');
 }
 
 // --- replays: re-run a logged run from its seed, fast and silent ---
@@ -642,6 +642,7 @@ const liveOut = new Set();  // rivals already announced as out this round
 let lastCount = 0;
 
 const lobbyOpen = () => !lobbyEl.classList.contains('hidden');
+const langsOpen = () => !langsEl.classList.contains('hidden');
 
 function openLobby(code = live.code || newCode()) {
   overEl.classList.add('hidden');
@@ -666,7 +667,7 @@ const liveHooks = {
     lastCount = 0;
     lobbyEl.classList.add('hidden');
     newGame(seed, null, true);
-    banner(L('go!', '¡ya!'), 58, '#c0453b', 340, 1);
+    banner(L('go!', '¡ya!', 'via!', '开始！'), 58, '#c0453b', 340, 1);
     playUi();
     haptic(1);
   },
@@ -676,7 +677,7 @@ const liveHooks = {
     for (const p of rivals()) {
       if (!p.over || liveOut.has(p.name)) continue;
       liveOut.add(p.name);
-      if (s.phase === 'play') toast(L(`${p.name} is out · ${p.score}`, `${p.name} terminó · ${p.score}`));
+      if (s.phase === 'play') toast(L(`${p.name} is out · ${p.score}`, `${p.name} terminó · ${p.score}`, `${p.name} ha finito · ${p.score}`, `${p.name}出局了 · ${p.score}`));
     }
     if (s.phase === 'over' && !overEl.classList.contains('hidden')) liveCard();
   },
@@ -687,21 +688,21 @@ function drawLobby() {
   const me = `<li class="me"><span class="nm"></span><span>✓</span></li>`;
   const list = $('lb-players');
   list.innerHTML = me + live.players.map(() => '<li><span class="nm"></span><span class="st"></span></li>').join('');
-  list.querySelector('.me .nm').textContent = s.name + L(' (you)', ' (tú)');
+  list.querySelector('.me .nm').textContent = s.name + L(' (you)', ' (tú)', ' (tu)', '（你）');
   live.players.forEach((p, i) => {
     const li = list.children[i + 1];
     li.querySelector('.nm').textContent = p.name;
     li.querySelector('.st').textContent = p.round === live.round && p.ready ? '✓'
-      : p.round < live.round && !p.over ? L('still playing', 'jugando') : '…';
+      : p.round < live.round && !p.over ? L('still playing', 'jugando', 'sta giocando', '还在玩') : '…';
   });
   const st = $('lb-status');
   st.classList.toggle('count', live.startAt !== null);
   if (live.startAt !== null) return;
   $('lb-invite').hidden = false;
-  st.textContent = live.error === 'full' ? L('this room is full', 'esta sala está llena')
-    : live.error ? L('connecting…', 'conectando…')
-    : !live.players.length ? L('waiting for your rival…', 'esperando a tu rival…')
-    : L('waiting for everyone to be ready…', 'esperando a que estén listos…');
+  st.textContent = live.error === 'full' ? L('this room is full', 'esta sala está llena', 'questa stanza è piena', '房间满了')
+    : live.error ? L('connecting…', 'conectando…', 'connessione…', '连接中……')
+    : !live.players.length ? L('waiting for your rival…', 'esperando a tu rival…', 'in attesa del tuo rivale…', '等对手进来……')
+    : L('waiting for everyone to be ready…', 'esperando a que estén listos…', 'in attesa che siano tutti pronti…', '等大家准备好……');
 }
 
 // countdown in the lobby, drawn every frame
@@ -721,7 +722,7 @@ function lobbyFrame(now) {
 
 function invite() {
   const url = location.origin + location.pathname + '#live=' + live.code;
-  shareLink(url, L(`live melon race! same fruits, same start. room ${live.code} 🍉`, `¡carrera de melones en vivo! mismas frutas, mismo arranque. sala ${live.code} 🍉`));
+  shareLink(url, L(`live melon race! same fruits, same start. room ${live.code} 🍉`, `¡carrera de melones en vivo! mismas frutas, mismo arranque. sala ${live.code} 🍉`, `gara di meloni dal vivo! stessi frutti, stessa partenza. stanza ${live.code} 🍉`, `蜜瓜实时对战！水果一样，同时开始。房间 ${live.code} 🍉`));
 }
 
 function toast(msg) {
@@ -736,8 +737,8 @@ async function share() {
   if (!run) return;
   const url = location.origin + location.pathname + '#vs=' + encodeRun(run);
   const text = s.vs
-    ? L(`I got ${run.score} on your melon jar, ${s.vs.name}. your move 🍉`, `saqué ${run.score} en tu frasco, ${s.vs.name}. te toca 🍉`)
-    : L(`I grew ${run.score} points of melon. same seeds, can you beat me? 🍉`, `cultivé ${run.score} puntos de melón. mismas semillas, ¿me ganas? 🍉`);
+    ? L(`I got ${run.score} on your melon jar, ${s.vs.name}. your move 🍉`, `saqué ${run.score} en tu frasco, ${s.vs.name}. te toca 🍉`, `ho fatto ${run.score} nel tuo barattolo, ${s.vs.name}. tocca a te 🍉`, `${s.vs.name}，我在你的罐子里得了 ${run.score} 分。该你了 🍉`)
+    : L(`I grew ${run.score} points of melon. same seeds, can you beat me? 🍉`, `cultivé ${run.score} puntos de melón. mismas semillas, ¿me ganas? 🍉`, `ho coltivato ${run.score} punti di melone. stessi semi, mi batti? 🍉`, `我种出了 ${run.score} 分的蜜瓜。同样的种子，你能赢我吗？🍉`);
   shareLink(url, text);
 }
 
@@ -745,9 +746,9 @@ async function shareLink(url, text) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      toast(L('link copied', 'enlace copiado'));
+      toast(L('link copied', 'enlace copiado', 'link copiato', '链接已复制'));
     } catch {
-      prompt(L('copy this link', 'copia este enlace'), url);
+      prompt(L('copy this link', 'copia este enlace', 'copia questo link', '复制这个链接'), url);
     }
   };
   if (!navigator.share) return copy();
@@ -949,10 +950,9 @@ function press(name) {
     setTheme(s.dark);
     store.set('melon_dark', s.dark);
   } else if (name === 'lang') {
-    setSpanish(!es());
-    banner(L('english', '¡español!'), 34, '#c0453b', 405, 1.2);
+    langsEl.classList.remove('hidden');
   } else if (name === 'live') {
-    if (live.playing && s.phase === 'play') return toast(L(`live · room ${live.code}`, `en vivo · sala ${live.code}`));
+    if (live.playing && s.phase === 'play') return toast(L(`live · room ${live.code}`, `en vivo · sala ${live.code}`, `dal vivo · stanza ${live.code}`, `实时对战 · 房间 ${live.code}`));
     if (s.phase === 'replay') endReplay();
     openLobby();
   } else if (name === 'restart') {
@@ -1011,7 +1011,7 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
     e.preventDefault();
-    if (lobbyOpen()) return;
+    if (lobbyOpen() || langsOpen()) return;
     if (s.phase === 'over') live.playing ? openLobby() : newGame();
     else if (s.phase === 'replay') endReplay();
     else if (!e.repeat) {
@@ -1040,12 +1040,17 @@ againBtn.addEventListener('click', tapped(() => (live.playing ? openLobby() : ne
 leaveBtn.addEventListener('click', tapped(() => { leaveRoom(); liveCard(); }));
 $('lb-invite').addEventListener('click', tapped(invite));
 $('lb-leave').addEventListener('click', tapped(closeLobby));
-watchBtn.addEventListener('click', tapped(() => watch(s.lastRun, L('your run', 'tu partida'))));
-watchThemBtn.addEventListener('click', tapped(() => watch(s.vs, L(`${s.vs.name}'s run`, `partida de ${s.vs.name}`))));
+watchBtn.addEventListener('click', tapped(() => watch(s.lastRun, L('your run', 'tu partida', 'la tua partita', '你的一局'))));
+watchThemBtn.addEventListener('click', tapped(() => watch(s.vs, L(`${s.vs.name}'s run`, `partida de ${s.vs.name}`, `partita di ${s.vs.name}`, `${s.vs.name}的一局`))));
+langsEl.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', tapped(() => {
+  langsEl.classList.add('hidden');
+  if (b.dataset.lang !== lang()) setLang(b.dataset.lang);
+})));
+langsEl.addEventListener('click', e => { if (e.target === langsEl) langsEl.classList.add('hidden'); });
 initLessons(tapped);
 shareBtn.addEventListener('click', tapped(share));
 whoEl.parentElement.addEventListener('click', tapped(() => {
-  const n = cleanName(prompt(L('your name', 'tu nombre'), s.name));
+  const n = cleanName(prompt(L('your name', 'tu nombre', 'il tuo nome', '你的名字'), s.name));
   if (!n) return;
   s.name = n;
   store.set('melon_name', n);
@@ -1075,7 +1080,7 @@ addEventListener('pagehide', save);
 
 initRender(canvas);
 initMotes();
-initSpanish();
+initLang();
 flushPending();
 const linked = readLink();
 if (linked && !linked.live) newGame(linked.seed, linked);
@@ -1090,7 +1095,7 @@ function frame(now) {
   let n = 0;
   lobbyFrame(now);
   while (acc >= STEP && n++ < 6) {
-    if (lobbyOpen()) { acc = 0; break; }  // the jar waits while the lobby is up
+    if (lobbyOpen() || langsOpen()) { acc = 0; break; }  // the jar waits while the lobby or language card is up
     if (s.phase === 'replay') for (let k = replayTicks(); k-- > 0 && s.phase === 'replay';) replayStep();
     else {
       pourTick(now);
@@ -1106,4 +1111,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // debug hook for headless checks
-window.__melon = { s, bodies, drop, TIERS, fx, makeBody, update, newGame, watch, replayStep, save, load, encodeRun, decodeRun, setSpanish, live, openLobby };
+window.__melon = { s, bodies, drop, TIERS, fx, makeBody, update, newGame, watch, replayStep, save, load, encodeRun, decodeRun, setLang, live, openLobby };
