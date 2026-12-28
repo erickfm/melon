@@ -109,7 +109,7 @@ export const DIALOGUES = [
   d('🚗', '门口', 'at the door', [
     [HIM, '我们 走 吧？', 'Shall we go?'],
     [ME, '好。你 开车 吗？', 'Okay. Are you driving?'],
-    [HIM, '嗯，我 开车。', "Mm-hm, I'll drive."],
+    [HIM, '嗯，我 来 开。', "Mm-hm, I'll drive."],
   ], ['我们 走 吧？', 'Shall we go?']),
   d('🛒', '去超市', 'to the store', [
     [HIM, '我 去 超市。要 买 什么 吗？', "I'm going to the supermarket. Do you need anything?"],
@@ -130,7 +130,7 @@ export const DIALOGUES = [
     [ME, '谢谢！替 我 向 她 问好。', 'Thank you! Say hi to her for me.'],
   ], ['替 我 向 她 问好。', 'Say hi to her for me.']),
   d('🌤️', '今天的打算', "today's plan", [
-    [HIM, '今天 在 外面 吃 吧？', 'Should we eat outside today?'],
+    [HIM, '今天 在 院子 里 吃 吧？', 'Should we eat in the yard today?'],
     [ME, '我 没 问题。', 'Fine with me.'],
   ], ['我 没 问题。', 'Fine with me.']),
   d('🔪', '厨房里', 'in the kitchen', [
@@ -211,16 +211,16 @@ export const GLOSS = {
   亲爱的: ['qīn’ài de', 'dear, darling'],
   // little words
   吗: ['ma', '(makes it a yes/no question)'], 呢: ['ne', 'and…? what about…?'], 吧: ['ba', '(suggests or softens: let’s…, right?)'],
-  啊: ['a', '(adds warmth or surprise); oh'], 嗯: ['ǹg', 'mm-hm, yeah'], 了: ['le', '(something changed or is done)'],
+  啊: ['a', '(adds warmth or surprise); oh'], 嗯: ['èn', 'mm-hm, yeah'], 了: ['le', '(something changed or is done)'],
   的: ['de', '(links a description or an owner: 我的, my)'], 得: ['de', '(links a verb to how it went: 睡得好, slept well)'],
   把: ['bǎ', '(puts the object before the verb)'], 个: ['gè', '(counting word for most things)'],
   和: ['hé', 'and'], 跟: ['gēn', 'with'], 也: ['yě', 'also, too'], 都: ['dōu', 'all, both'], 就: ['jiù', 'then, just'], 就是: ['jiùshì', 'it’s just that'],
   那: ['nà', 'then, in that case; that'], 还: ['hái', 'still, yet'], 还是: ['háishi', 'or (in a question)'], 再: ['zài', 'then, later; again'], 又: ['yòu', 'again (already happened)'],
-  不: ['bù', 'not (said bú before a falling tone)'], 没: ['méi', 'didn’t, haven’t'], 没有: ['méiyǒu', 'don’t have; haven’t (还没有: not yet)'],
+  不: ['bù', 'not (said bú before a falling tone)'], 没: ['méi', 'didn’t, haven’t; no (没问题: no problem)'], 没有: ['méiyǒu', 'don’t have; haven’t (还没有: not yet)'],
   很: ['hěn', 'very (often just links: 很好, good)'], 太: ['tài', 'so, too'], 真: ['zhēn', 'really, so'], 多: ['duō', 'more, a lot'],
   点: ['diǎn', 'a bit, some'], 有点: ['yǒudiǎn', 'a bit (for something unpleasant)'], 一点: ['yīdiǎn', 'a little'], 一些: ['yīxiē', 'some'], 一会儿: ['yīhuìr', 'a little while'],
   什么: ['shénme', 'what; anything'], 怎么: ['zěnme', 'how'], 哪儿: ['nǎr', 'where'], 几个: ['jǐ gè', 'a few'], 这个: ['zhège', 'this, this one'], 这么: ['zhème', 'this, so'],
-  在: ['zài', 'at, in, on'], 上: ['shàng', 'on, on top of'], 里: ['lǐ', 'in, inside'], 外面: ['wàimiàn', 'outside'], 后面: ['hòumiàn', 'the back, behind'],
+  在: ['zài', 'at, in, on'], 上: ['shàng', 'on, on top of'], 里: ['lǐ', 'in, inside'], 后面: ['hòumiàn', 'the back, behind'],
   给: ['gěi', 'give (给你: here you go)'], 向: ['xiàng', 'toward, to'], 替: ['tì', 'for, on behalf of'], 用: ['yòng', 'use, with (用中文: in Chinese)'],
   // greetings and set phrases
   谢谢: ['xièxie', 'thank you'], 不客气: ['bù kèqi', 'you’re welcome'], 不好意思: ['bù hǎoyìsi', 'sorry, excuse me'], 请: ['qǐng', 'please'],
@@ -232,7 +232,7 @@ export const GLOSS = {
   睡: ['shuì', 'sleep'], 睡觉: ['shuìjiào', 'to sleep, go to bed'], 休息: ['xiūxi', 'rest'], 散步: ['sànbù', 'take a walk'], 穿: ['chuān', 'wear, put on'], 等: ['děng', 'wait'],
   看: ['kàn', 'look, watch'], 听懂: ['tīngdǒng', 'understand (by listening)'], 听见: ['tīngjiàn', 'hear'], 说: ['shuō', 'say, speak'], 认识: ['rènshi', 'know, meet (a person)'], 知道: ['zhīdào', 'know (a fact)'],
   爱: ['ài', 'love'], 喜欢: ['xǐhuan', 'like'], 帮: ['bāng', 'help'], 递给: ['dìgěi', 'pass to, hand to'], 放: ['fàng', 'put, place'], 找到: ['zhǎodào', 'found'], 忘: ['wàng', 'forget'], 选: ['xuǎn', 'choose'],
-  买: ['mǎi', 'buy'], 缺: ['quē', 'be short of, lack'], 开车: ['kāichē', 'drive'], 洗碗: ['xǐwǎn', 'wash the dishes'], 擦: ['cā', 'wipe'], 准备: ['zhǔnbèi', 'prepare (准备好: ready)'],
+  买: ['mǎi', 'buy'], 缺: ['quē', 'be short of, lack'], 开车: ['kāichē', 'drive'], 开: ['kāi', 'drive (a car); open'], 洗碗: ['xǐwǎn', 'wash the dishes'], 擦: ['cā', 'wipe'], 准备: ['zhǔnbèi', 'prepare (准备好: ready)'],
   浇: ['jiāo', 'to water'], 摘: ['zhāi', 'pick (fruit, flowers)'], 种: ['zhòng', 'to plant'], 拔草: ['bácǎo', 'pull weeds'], 好像: ['hǎoxiàng', 'it seems, I think'],
   // food and home
   饭: ['fàn', 'food, meal; cooked rice'], 早饭: ['zǎofàn', 'breakfast'], 晚饭: ['wǎnfàn', 'dinner'], 茶: ['chá', 'tea'], 茶叶: ['cháyè', 'tea leaves'], 咖啡: ['kāfēi', 'coffee'], 水: ['shuǐ', 'water'], 热水: ['rèshuǐ', 'hot water (the cure for everything)'],
@@ -241,7 +241,7 @@ export const GLOSS = {
   抽屉: ['chōuti', 'drawer'], 桌子: ['zhuōzi', 'table'], 家里: ['jiālǐ', 'at home'], 钥匙: ['yàoshi', 'key'], 鞋: ['xié', 'shoes'], 外套: ['wàitào', 'jacket, coat'], 电影: ['diànyǐng', 'movie'],
   超市: ['chāoshì', 'supermarket'], 菜市场: ['càishìchǎng', 'food market'], 主意: ['zhǔyi', 'idea'], 问题: ['wèntí', 'problem, question'], 中文: ['Zhōngwén', 'Chinese (language)'],
   // yard and outside
-  花: ['huā', 'flower'], 山: ['shān', 'mountain'], 日落: ['rìluò', 'sunset'],
+  院子: ['yuànzi', 'yard'], 花: ['huā', 'flower'], 山: ['shān', 'mountain'], 日落: ['rìluò', 'sunset'],
   // describing and time
   好: ['hǎo', 'good; okay; so (好热: so hot)'], 好好: ['hǎohǎo', 'properly, well'], 好吃: ['hǎochī', 'delicious'], 美: ['měi', 'beautiful'], 高兴: ['gāoxìng', 'happy, glad'], 舒服: ['shūfu', 'comfortable, well'],
   热: ['rè', 'hot'], 凉: ['liáng', 'cool, cold (drinks)'], 冷: ['lěng', 'cold'], 累: ['lèi', 'tired'], 饿: ['è', 'hungry'], 头疼: ['tóuténg', 'headache, to have a headache'], 熟: ['shú', 'ripe; cooked'], 粉色: ['fěnsè', 'pink'],

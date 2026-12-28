@@ -39,9 +39,11 @@ export const TRICK_ARC_MAX = 690;
 export const TRICK_MULT_MAX = 10;
 
 // Pour: double-tap and hold to drop piece after piece, as fast as tapping would.
-export const POUR_TAP = 0.3;     // s: longest press that counts as the first tap, and longest gap before the second
-export const POUR_HOLD = 0.15;   // s the second press is held before it starts pouring
-export const POUR_NEAR = 70;     // units: the second press must land this close to the first tap
+// Kept tight so tapping and then quickly pressing to aim the next piece doesn't pour.
+export const POUR_TAP = 0.25;    // s: longest press that counts as the first tap, and longest gap before the second
+export const POUR_HOLD = 0.18;   // s the second press is held before it starts pouring
+export const POUR_NEAR = 40;     // units: the second press must land this close to the first tap
+export const POUR_STILL = 14;    // units: a tap, or a second press before it pours, that moves further is an aim
 
 export const NEXT = { x: 250, y: 70, r: 26 };
 export const BUTTONS = {
